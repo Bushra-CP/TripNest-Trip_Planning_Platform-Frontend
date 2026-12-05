@@ -27,6 +27,7 @@ export const useAIPlanning = () => {
     messages,
     loading,
     threadId,
+    tripId,
     tripRequirements,
     missingFields,
     isComplete,
@@ -85,6 +86,7 @@ export const useAIPlanning = () => {
         role: "assistant",
         content: data.reply,
         ragSources: data.ragSources,
+        publicTransport: data.publicTransport,
       };
 
       dispatch(addMessage(assistantMessage));
@@ -119,6 +121,7 @@ export const useAIPlanning = () => {
     messages,
     loading,
     threadId,
+    tripId,
     tripRequirements,
     missingFields,
     isComplete,

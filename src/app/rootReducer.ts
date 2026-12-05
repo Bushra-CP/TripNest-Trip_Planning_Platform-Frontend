@@ -21,6 +21,7 @@ import tripTalesLikesSlice from "@/features/traveler(user)/tripTales/redux/trip-
 import tripTalesCommentsSlice from "../features/traveler(user)/tripTales/redux/trip-tales-comments.slice";
 import postReportSlice from "../features/traveler(user)/post-reports/redux/post-report.slice";
 import adminPostReportsSlice from "@/features/admin/post-reports/redux/admin-post-reports.slice";
+import tripExpenseSlice from "@/features/traveler(user)/trip-planning/redux/trip-expense/trip-expense.slice";
 
 const authPersistConfig = {
   key: "auth",
@@ -55,4 +56,5 @@ export const rootReducer = combineReducers({
   tripTalesComments: tripTalesCommentsSlice,
   postReport: postReportSlice,
   adminPostReports: adminPostReportsSlice, //admin post reports management related
+  tripExpense: tripExpenseSlice,
 });

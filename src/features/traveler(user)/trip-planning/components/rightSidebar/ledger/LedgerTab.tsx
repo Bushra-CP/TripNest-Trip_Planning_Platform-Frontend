@@ -1,4 +1,26 @@
-import { PlusCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
+import {
+  PlusCircle,
+  Receipt,
+  Pencil,
+  Trash2,
+  Wallet,
+  TrendingUp,
+} from "lucide-react";
+
+import type { RootState } from "@/app/store";
+
+import { useTripExpense } from "@/features/traveler(user)/trip-planning/hooks/useTripExpense";
+
+import AddExpenseModal from "./AddEditExpenseModal";
+import DeleteExpenseModal from "./DeleteExpenseModal";
+
+import type {
+  TripExpense,
+  TripExpenseCategory,
+  TripExpenseType,
+} from "@/features/traveler(user)/trip-planning/types/trip-expense.types";
 
 interface ThemeProps {
   surface?: string;
@@ -17,34 +39,195 @@ interface LedgerTabProps {
   theme: ThemeProps;
 }
 
-// const recentExpenses = [
-//   {
-//     id: 1,
-//     title: "Fuel Refill - NH66",
-//     meta: "Paid by Rahul • Split equally",
-//     amount: "₹3,200",
-//     icon: <Wallet size={18} />,
-//     status: "verified",
-//   },
-//   {
-//     id: 2,
-//     title: "Beach Resort Booking",
-//     meta: "Paid by Priya • Split 4 ways",
-//     amount: "₹18,500",
-//     icon: <Wallet size={18} />,
-//     status: "pending",
-//   },
-//   {
-//     id: 3,
-//     title: "Dinner at Fisherman's",
-//     meta: "Paid by Arjun • Split equally",
-//     amount: "₹3,100",
-//     icon: <Wallet size={18} />,
-//     status: "verified",
-//   },
-// ];
+interface ExpenseFormData {
+  category: TripExpenseCategory;
+  title: string;
+  amount: number;
+  costType: TripExpenseType;
+  source: string | null;
+  details: Record<string, unknown>;
+}
 
-const LedgerTab = ({ mobile = false, theme }: LedgerTabProps) => {
+const categories: { label: string; value: TripExpenseCategory }[] = [
+  { label: "Private Transport", value: "PRIVATE_TRANSPORT" },
+  { label: "Public Transport", value: "PUBLIC_TRANSPORT" },
+  { label: "Accommodation", value: "ACCOMMODATION" },
+  { label: "Food", value: "FOOD" },
+  { label: "Activities", value: "ACTIVITIES" },
+  { label: "Other", value: "OTHER" },
+];
+
+const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  const [editingExpense, setEditingExpense] = useState<TripExpense | null>(
+    null,
+  );
+
+  const [deletingExpense, setDeletingExpense] = useState<TripExpense | null>(
+    null,
+  );
+
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  const { tripId, threadId } = useSelector(
+    (state: RootState) => state.aiPlanning,
+  );
+
+  const {
+    expenses,
+    loading,
+    error,
+    getExpenses,
+    addExpense,
+    updateExpense,
+    deleteExpense,
+  } = useTripExpense();
+
+  useEffect(() => {
+    if (!tripId || !threadId) return;
+
+    getExpenses({ tripId, threadId }).catch((err) => {
+      console.error("Failed to fetch trip expenses:", err);
+    });
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tripId, threadId]);
+
+  // Calculate ledger summary from available expenses.
+  const summary = useMemo(() => {
+    const availableExpenses = expenses.filter(
+      (expense) => expense.status === "AVAILABLE" && expense.amount !== null,
+    );
+
+    const totalAmount = availableExpenses.reduce(
+      (total, expense) => total + (expense.amount ?? 0),
+      0,
+    );
+
+    const categoryTotals = categories.map((category) => {
+      const categoryExpenses = availableExpenses.filter(
+        (expense) => expense.category === category.value,
+      );
+
+      const amount = categoryExpenses.reduce(
+        (total, expense) => total + (expense.amount ?? 0),
+        0,
+      );
+
+      return {
+        ...category,
+        amount,
+        count: categoryExpenses.length,
+      };
+    });
+
+    const costTypeCounts = {
+      ESTIMATED: availableExpenses.filter(
+        (expense) => expense.costType === "ESTIMATED",
+      ).length,
+      LISTED: availableExpenses.filter(
+        (expense) => expense.costType === "LISTED",
+      ).length,
+      ACTUAL: availableExpenses.filter(
+        (expense) => expense.costType === "ACTUAL",
+      ).length,
+    };
+
+    return {
+      totalAmount,
+      expenseCount: expenses.length,
+      categoryTotals,
+      costTypeCounts,
+    };
+  }, [expenses]);
+
+  const formatAmount = (amount: number | null, currency = "INR") => {
+    if (amount === null) return "Price unavailable";
+
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const formatCategory = (category: string) => category.replace(/_/g, " ");
+
+  const handleAddExpense = async (data: ExpenseFormData) => {
+    if (!tripId || !threadId) {
+      throw new Error("Trip information is not available.");
+    }
+
+    await addExpense({
+      tripId,
+      threadId,
+      category: data.category,
+      title: data.title,
+      amount: data.amount,
+      currency: "INR",
+      costType: data.costType,
+      status: "AVAILABLE",
+      source: data.source,
+      details: data.details,
+    });
+  };
+
+  const handleUpdateExpense = async (data: ExpenseFormData) => {
+    if (!tripId || !threadId || !editingExpense) {
+      throw new Error("Expense information is not available.");
+    }
+
+    await updateExpense({
+      expenseId: editingExpense._id,
+      tripId,
+      threadId,
+      data: {
+        title: data.title,
+        amount: data.amount,
+        costType: data.costType,
+        source: data.source,
+        details: data.details,
+      },
+    });
+
+    setEditingExpense(null);
+  };
+
+  const handleDeleteExpense = async () => {
+    if (!tripId || !threadId || !deletingExpense) {
+      setDeleteError("Trip information is not available.");
+      return;
+    }
+
+    try {
+      setDeleting(true);
+      setDeleteError("");
+
+      await deleteExpense({
+        expenseId: deletingExpense._id,
+        tripId,
+        threadId,
+      });
+
+      setDeletingExpense(null);
+    } catch (err) {
+      console.error("Failed to delete expense:", err);
+
+      setDeleteError(
+        err instanceof Error ? err.message : "Failed to delete expense.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleModalClose = () => {
+    setIsAddModalOpen(false);
+    setEditingExpense(null);
+  };
+
   return (
     <>
       <div
@@ -52,6 +235,7 @@ const LedgerTab = ({ mobile = false, theme }: LedgerTabProps) => {
           mobile ? "max-h-[calc(80vh-180px)]" : ""
         }`}
       >
+        {/* Header */}
         <div className="flex items-center justify-between">
           <h3
             className={`text-xs font-black uppercase tracking-[0.2em] ${theme.mutedText}`}
@@ -59,13 +243,18 @@ const LedgerTab = ({ mobile = false, theme }: LedgerTabProps) => {
             Group Split Ledger
           </h3>
 
-          <button className="flex items-center gap-1.5 text-[#10b981] hover:text-[#059669] text-[10px] font-bold uppercase tracking-widest transition-colors">
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            disabled={!tripId || !threadId}
+            className="flex items-center gap-1.5 text-[#10b981] hover:text-[#059669] text-[10px] font-bold uppercase tracking-widest transition-colors disabled:opacity-50"
+          >
             <PlusCircle size={14} />
             Add Expense
           </button>
         </div>
 
-        {/* <div className="grid grid-cols-2 gap-4">
+        {/* Ledger Summary */}
+        <div className="grid grid-cols-2 gap-4">
           <div
             className={`rounded-2xl p-5 border ${
               isDarkMode
@@ -73,12 +262,16 @@ const LedgerTab = ({ mobile = false, theme }: LedgerTabProps) => {
                 : "bg-slate-50 border-slate-200"
             }`}
           >
-            <p className={`text-[9px] font-black mb-1 ${theme.mutedText}`}>
-              TOTAL POOL
-            </p>
+            <div className="flex items-center justify-between mb-3">
+              <Wallet size={18} className="text-[#10b981]" />
 
-            <h4 className={`text-2xl font-black ${theme.primaryText}`}>
-              ₹24,800
+              <span className={`text-[9px] font-bold ${theme.mutedText}`}>
+                TOTAL EXPENSES
+              </span>
+            </div>
+
+            <h4 className={`text-xl font-black ${theme.primaryText}`}>
+              {formatAmount(summary.totalAmount)}
             </h4>
           </div>
 
@@ -89,118 +282,297 @@ const LedgerTab = ({ mobile = false, theme }: LedgerTabProps) => {
                 : "bg-emerald-50 border-emerald-100"
             }`}
           >
-            <p className="text-[9px] font-black text-[#10b981] mb-1">
-              YOUR BALANCE
-            </p>
+            <div className="flex items-center justify-between mb-3">
+              <Receipt size={18} className="text-[#10b981]" />
 
-            <p className={`text-[10px] ${theme.secondaryText}`}>
-              You owe Sneha
-            </p>
+              <span className="text-[9px] font-bold text-[#10b981]">
+                RECORDED
+              </span>
+            </div>
 
-            <h4 className={`text-2xl font-black ${theme.primaryText}`}>
-              ₹1,000
+            <h4 className={`text-xl font-black ${theme.primaryText}`}>
+              {summary.expenseCount}
             </h4>
-          </div>
-        </div> */}
 
-        {/* <div>
+            <p className={`text-[10px] mt-1 ${theme.secondaryText}`}>
+              Expenses
+            </p>
+          </div>
+        </div>
+
+        {/* Category Breakdown */}
+        <div>
+          <div className="flex items-center gap-2 mb-4">
+            <TrendingUp size={15} className="text-[#10b981]" />
+
+            <p className={`text-[10px] font-black ${theme.mutedText}`}>
+              CATEGORY BREAKDOWN
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {summary.categoryTotals.map((category) => {
+              const percentage =
+                summary.totalAmount > 0
+                  ? (category.amount / summary.totalAmount) * 100
+                  : 0;
+
+              return (
+                <div key={category.value}>
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <p className={`text-xs font-bold ${theme.primaryText}`}>
+                        {category.label}
+                      </p>
+
+                      <p className={`text-[9px] ${theme.mutedText}`}>
+                        {category.count} expense
+                        {category.count !== 1 ? "s" : ""}
+                      </p>
+                    </div>
+
+                    <p className={`text-xs font-bold ${theme.primaryText}`}>
+                      {formatAmount(category.amount)}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`h-1.5 rounded-full overflow-hidden ${
+                      isDarkMode ? "bg-white/10" : "bg-slate-100"
+                    }`}
+                  >
+                    <div
+                      className="h-full rounded-full bg-[#10b981] transition-all"
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Cost Type Summary */}
+        <div
+          className={`rounded-2xl border p-4 ${
+            theme.border ?? "border-slate-200"
+          }`}
+        >
+          <p className={`text-[10px] font-black mb-4 ${theme.mutedText}`}>
+            EXPENSE TYPE SUMMARY
+          </p>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <p className={`text-lg font-black ${theme.primaryText}`}>
+                {summary.costTypeCounts.ESTIMATED}
+              </p>
+
+              <p className="text-[9px] text-amber-500 font-bold uppercase">
+                Estimated
+              </p>
+            </div>
+
+            <div>
+              <p className={`text-lg font-black ${theme.primaryText}`}>
+                {summary.costTypeCounts.LISTED}
+              </p>
+
+              <p className="text-[9px] text-blue-500 font-bold uppercase">
+                Listed
+              </p>
+            </div>
+
+            <div>
+              <p className={`text-lg font-black ${theme.primaryText}`}>
+                {summary.costTypeCounts.ACTUAL}
+              </p>
+
+              <p className="text-[9px] text-[#10b981] font-bold uppercase">
+                Actual
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Recent Expenses */}
+        <div>
           <p className={`text-[10px] font-black mb-4 ${theme.mutedText}`}>
             RECENT EXPENSES
           </p>
 
-          <div className="space-y-4">
-            {recentExpenses.map((expense) => (
-              <div
-                key={expense.id}
-                className={`rounded-2xl p-4 border flex items-center gap-4 transition-colors ${
-                  isDarkMode
-                    ? "bg-white/5 border-white/10 hover:bg-white/[0.08]"
-                    : "bg-slate-50 border-slate-200 hover:bg-slate-100"
-                }`}
-              >
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center text-[#10b981] ${
-                    isDarkMode ? "bg-white/5" : "bg-white"
-                  }`}
-                >
-                  {expense.icon}
-                </div>
+          {loading && (
+            <p className={`text-sm ${theme.secondaryText}`}>
+              Loading expenses...
+            </p>
+          )}
 
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
+          {!loading && error && (
+            <p className="text-sm text-red-500">
+              Failed to load expenses: {error}
+            </p>
+          )}
+
+          {!loading && !error && expenses.length === 0 && (
+            <div
+              className={`rounded-2xl border p-6 text-center ${
+                theme.border ?? "border-slate-200"
+              }`}
+            >
+              <Receipt
+                size={28}
+                className={`mx-auto mb-3 ${theme.mutedText}`}
+              />
+
+              <p className={`text-sm font-bold ${theme.primaryText}`}>
+                No expenses yet
+              </p>
+
+              <p className={`text-xs mt-1 ${theme.secondaryText}`}>
+                Confirm your transport selection or add an expense to see it
+                here.
+              </p>
+            </div>
+          )}
+
+          {!loading && expenses.length > 0 && (
+            <div className="space-y-4">
+              {expenses.map((expense) => (
+                <div
+                  key={expense._id}
+                  className={`rounded-2xl p-4 border flex items-center gap-4 transition-colors ${
+                    theme.surface ?? "bg-slate-50"
+                  } ${theme.border ?? "border-slate-200"}`}
+                >
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center text-[#10b981] ${
+                      theme.input ?? "bg-white"
+                    }`}
+                  >
+                    <Receipt size={18} />
+                  </div>
+
+                  <div className="flex-1 min-w-0">
                     <p className={`text-sm font-bold ${theme.primaryText}`}>
                       {expense.title}
                     </p>
 
-                    {expense.status === "verified" && (
-                      <CheckCircle2 size={12} className="text-[#10b981]" />
+                    <p className={`text-[10px] mt-1 ${theme.secondaryText}`}>
+                      {formatCategory(expense.category)}
+                      {" · "}
+                      {expense.costType.toLowerCase()}
+                    </p>
+
+                    {expense.source && (
+                      <p
+                        className={`text-[10px] mt-1 break-all ${theme.mutedText}`}
+                      >
+                        Source: {expense.source}
+                      </p>
                     )}
 
-                    {expense.status === "pending" && (
-                      <AlertCircle size={12} className="text-amber-500" />
+                    {/* Public Transport Details */}
+                    {expense.category === "PUBLIC_TRANSPORT" && (
+                      <div
+                        className={`mt-2 space-y-1 text-[10px] ${theme.secondaryText}`}
+                      >
+                        {typeof expense.details.mode === "string" && (
+                          <p>Mode: {expense.details.mode}</p>
+                        )}
+
+                        {typeof expense.details.pricePerTicket === "number" && (
+                          <p>
+                            Per ticket:{" "}
+                            {formatAmount(
+                              expense.details.pricePerTicket,
+                              expense.currency,
+                            )}
+                          </p>
+                        )}
+
+                        {typeof expense.details.passengerCount === "number" && (
+                          <p>Passengers: {expense.details.passengerCount}</p>
+                        )}
+                      </div>
                     )}
                   </div>
 
-                  <p className={`text-[10px] ${theme.secondaryText}`}>
-                    {expense.meta}
-                  </p>
+                  <div className="text-right shrink-0">
+                    <p className={`text-sm font-black ${theme.primaryText}`}>
+                      {formatAmount(expense.amount, expense.currency)}
+                    </p>
+
+                    {/* <p className="text-[9px] text-[#10b981] font-bold mt-1 uppercase">
+                      {expense.status.toLowerCase()}
+                    </p> */}
+
+                    <div className="flex items-center justify-end gap-3 mt-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingExpense(expense)}
+                        className="text-slate-400 hover:text-[#10b981] transition-colors"
+                        title="Edit expense"
+                      >
+                        <Pencil size={14} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteError("");
+                          setDeletingExpense(expense);
+                        }}
+                        className="text-slate-400 hover:text-red-500 transition-colors"
+                        title="Delete expense"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
                 </div>
-
-                <p className={`text-sm font-black ${theme.primaryText}`}>
-                  {expense.amount}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div> */}
-
-        {/* <div className={`pt-6 border-t ${theme.divider}`}>
-          <button className="w-full py-4 bg-[#10b981] hover:bg-[#059669] text-white text-xs font-black rounded-2xl uppercase tracking-widest flex items-center justify-center gap-2 transition-colors">
-            <Navigation size={16} />
-            View Budget Breakdown
-          </button>
-
-          <div
-            className={`mt-4 rounded-2xl p-4 border flex items-center justify-between ${
-              isDarkMode
-                ? "bg-[#10b981]/5 border-[#10b981]/10"
-                : "bg-emerald-50 border-emerald-100"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#10b981]/20 flex items-center justify-center text-[#10b981]">
-                <TrendingUp size={16} />
-              </div>
-
-              <div>
-                <p className={`text-[10px] font-black ${theme.primaryText}`}>
-                  Spending is 12% below budget
-                </p>
-              </div>
+              ))}
             </div>
-
-            <ChevronRight size={16} className={theme.mutedText} />
-          </div>
-        </div> */}
+          )}
+        </div>
       </div>
 
-      {/* <div className={`p-6 border-t ${theme.divider}`}>
-        <div
-          className={`rounded-[28px] p-2 flex items-center gap-3 border ${theme.input}`}
-        >
-          <input
-            type="text"
-            placeholder="Message group..."
-            className={`flex-1 bg-transparent border-none outline-none text-sm px-4 ${theme.primaryText}`}
-          />
+      {/* Add Expense Modal */}
+      <AddExpenseModal
+        isOpen={isAddModalOpen}
+        isDarkMode={isDarkMode}
+        onClose={handleModalClose}
+        onSave={handleAddExpense}
+      />
 
-          <button
-            className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-colors ${theme.surface}`}
-          >
-            <Send size={18} className={theme.mutedText} />
-          </button>
+      {/* Edit Expense Modal */}
+      <AddExpenseModal
+        isOpen={Boolean(editingExpense)}
+        isDarkMode={isDarkMode}
+        initialExpense={editingExpense}
+        onClose={handleModalClose}
+        onSave={handleUpdateExpense}
+      />
+
+      {/* Delete Confirmation Modal */}
+      <DeleteExpenseModal
+        isOpen={Boolean(deletingExpense)}
+        isDarkMode={isDarkMode}
+        expenseTitle={deletingExpense?.title ?? ""}
+        deleting={deleting}
+        onClose={() => {
+          if (!deleting) {
+            setDeletingExpense(null);
+            setDeleteError("");
+          }
+        }}
+        onConfirm={handleDeleteExpense}
+      />
+
+      {deleteError && (
+        <div className="fixed bottom-6 right-6 z-[120] rounded-xl bg-red-500 px-4 py-3 text-sm text-white shadow-lg">
+          {deleteError}
         </div>
-      </div> */}
+      )}
     </>
   );
 };
