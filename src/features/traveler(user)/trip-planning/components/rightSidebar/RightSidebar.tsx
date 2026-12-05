@@ -5,19 +5,12 @@ import SidebarTabs from "./SidebarTabs";
 import ChatTab from "./chat/ChatTab";
 import PeopleTab from "./people/PeopleTab";
 import VehiclesTab from "./vehicles/VehiclesTab";
-// import LedgerTab from "./ledger/LedgerTab";
+import LedgerTab from "./ledger/LedgerTab";
 import ItineraryTab from "./itinerary/ItineraryTab";
 
 import { selectMode } from "@/features/traveler(user)/trip-planning/redux/trip-planning/trip-planning.selectors";
 
-// export type TabType =
-//   | "CHAT"
-//   | "PEOPLE"
-//   | "VEHICLES"
-//   | "LEDGER"
-//   | "ITINERARY";
-
-export type TabType = "CHAT" | "PEOPLE" | "VEHICLES" | "ITINERARY";
+export type TabType = "CHAT" | "PEOPLE" | "VEHICLES" | "LEDGER" | "ITINERARY";
 
 interface RightSidebarProps {
   mobile?: boolean;
@@ -74,18 +67,14 @@ const RightSidebar = ({
           <VehiclesTab mobile={mobile} isDarkMode={isDarkMode} theme={theme} />
         );
 
-      // case "LEDGER":
-      //   return (
-      //     <LedgerTab mobile={mobile} isDarkMode={isDarkMode} theme={theme} />
-      //   );
+      case "LEDGER":
+        return (
+          <LedgerTab mobile={mobile} isDarkMode={isDarkMode} theme={theme} />
+        );
 
       case "ITINERARY":
         return (
-          <ItineraryTab
-            mobile={mobile}
-            isDarkMode={isDarkMode}
-            theme={theme}
-          />
+          <ItineraryTab mobile={mobile} isDarkMode={isDarkMode} theme={theme} />
         );
 
       default:

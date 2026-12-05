@@ -9,6 +9,7 @@ import {
   sendMessageThunk,
 } from "./ai-planning.thunk";
 import type { GeneratedItinerary } from "../../types/itinerary.types";
+import type { PublicTransportResponse } from "../../types/public-transport.types";
 
 const defaultAIMessage: ChatMessage = {
   id: crypto.randomUUID(),
@@ -34,6 +35,8 @@ interface AIPlanningState {
 
   route: RoutePlanningResult | null;
 
+  publicTransport: PublicTransportResponse | null;
+
   generatedItinerary: GeneratedItinerary | null;
 
   error: string | null;
@@ -55,6 +58,8 @@ const initialState: AIPlanningState = {
   routeChanged: false,
 
   route: null,
+
+  publicTransport: null,
 
   generatedItinerary: null,
 
@@ -117,9 +122,9 @@ const aiPlanningSlice = createSlice({
 
         state.route = action.payload.route;
 
-        if (action.payload.generatedItinerary) {
-          state.generatedItinerary = action.payload.generatedItinerary;
-        }
+        state.publicTransport = action.payload.publicTransport;
+
+        state.generatedItinerary = action.payload.generatedItinerary;
       })
 
       .addCase(sendMessageThunk.rejected, (state, action) => {
@@ -157,6 +162,8 @@ const aiPlanningSlice = createSlice({
         state.routeChanged = action.payload.routeChanged;
 
         state.route = action.payload.route;
+
+        state.publicTransport = action.payload.publicTransport ?? null;
 
         state.generatedItinerary = action.payload.generatedItinerary ?? null;
       })

@@ -4,6 +4,7 @@ import AIConversation from "./AIConversation";
 import AIInput from "./AIInput";
 
 import { useAIPlanning } from "../../hooks/useAIPlanning";
+import { useTripExpense } from "../../hooks/useTripExpense";
 
 interface AIContentProps {
   theme: {
@@ -26,7 +27,9 @@ interface AIContentProps {
 }
 
 const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
-  const { messages, loading, handleSend } = useAIPlanning();
+  const { messages, loading, handleSend, tripId, threadId } = useAIPlanning();
+
+  const { addExpense } = useTripExpense();
 
   return (
     <div className="flex min-h-0 flex-col">
@@ -54,7 +57,14 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
         </div>
       )}
 
-      <AIConversation theme={theme} messages={messages} mobile={mobile} />
+      <AIConversation
+        theme={theme}
+        messages={messages}
+        mobile={mobile}
+        tripId={tripId}
+        threadId={threadId}
+        onConfirmTransport={addExpense}
+      />
 
       {loading && (
         <div className={`px-4 pb-2 text-[9px] ${theme.mutedText}`}>

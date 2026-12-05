@@ -4,6 +4,7 @@ import type {
   TripRequirements,
 } from "../interfaces/trip.interfaces";
 import type { GeneratedItinerary } from "./itinerary.types";
+import type { PublicTransportResponse } from "./public-transport.types";
 
 export interface RagSourceMedia {
   type: "image" | "video";
@@ -28,6 +29,7 @@ export interface AIChatResponse {
   canGenerateDraft: boolean;
   routeChanged: boolean;
   route: RoutePlanningResult | null;
+  publicTransport: PublicTransportResponse | null;
   ragSources: RagSource[];
   generatedItinerary: GeneratedItinerary | null;
 }
@@ -43,6 +45,7 @@ export interface RestoreAIPlanningResponse {
   canGenerateDraft: boolean;
   routeChanged: boolean;
   route: RoutePlanningResult | null;
+  publicTransport: PublicTransportResponse | null;
   ragSources: RagSource[];
   generatedItinerary: GeneratedItinerary | null;
 }
