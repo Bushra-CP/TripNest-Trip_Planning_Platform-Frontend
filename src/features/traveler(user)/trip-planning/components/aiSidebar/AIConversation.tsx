@@ -220,19 +220,9 @@ const TransportSegmentCard = ({
               {option.price !== null && (
                 <div className="shrink-0 text-right">
                   {option.pricePerTicket !== null && (
-                    <p className={`text-[10px] ${theme.secondaryText}`}>
+                    <p className={`text-xs font-bold ${theme.primaryText}`}>
                       Per ticket: ₹
                       {option.pricePerTicket.toLocaleString("en-IN")}
-                    </p>
-                  )}
-
-                  <p className={`text-sm font-bold ${theme.primaryText}`}>
-                    Total: ₹{option.price.toLocaleString("en-IN")}
-                  </p>
-
-                  {option.passengerCount !== null && (
-                    <p className={`text-[9px] ${theme.secondaryText}`}>
-                      {option.passengerCount} passengers
                     </p>
                   )}
 

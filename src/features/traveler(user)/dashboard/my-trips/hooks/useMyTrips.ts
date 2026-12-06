@@ -11,6 +11,7 @@ import { clearChat } from "@/features/traveler(user)/trip-planning/redux/chat/ch
 import { clearTripVehicles } from "@/features/traveler(user)/trip-planning/redux/trip-vehicle/trip-vehicle.slice";
 import { clearTripPlanning } from "@/features/traveler(user)/trip-planning/redux/trip-planning/trip-planning.slice";
 import { toast } from "sonner";
+import { clearTripExpenses } from "@/features/traveler(user)/trip-planning/redux/trip-expense/trip-expense.slice";
 
 export type TripType = "Solo" | "Group";
 
@@ -101,6 +102,8 @@ export const useMyTrips = () => {
 
     dispatch(clearTripPlanning());
 
+    dispatch(clearTripExpenses());
+
     const result = await dispatch(restorePlanningStateThunk(trip.threadId));
 
     if (restorePlanningStateThunk.fulfilled.match(result)) {
@@ -133,6 +136,7 @@ export const useMyTrips = () => {
     dispatch(clearAIPlanning());
     dispatch(clearTripVehicles());
     dispatch(clearTripPlanning());
+    dispatch(clearTripExpenses());
 
     navigate("/trip-plan");
   };

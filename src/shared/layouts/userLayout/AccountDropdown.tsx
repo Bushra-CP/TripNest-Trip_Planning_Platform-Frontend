@@ -16,6 +16,7 @@ import { clearAIPlanning } from "@/features/traveler(user)/trip-planning/redux/a
 import { clearTripPlanning } from "@/features/traveler(user)/trip-planning/redux/trip-planning/trip-planning.slice";
 import { clearChat } from "@/features/traveler(user)/trip-planning/redux/chat/chat.slice";
 import { clearTripVehicles } from "@/features/traveler(user)/trip-planning/redux/trip-vehicle/trip-vehicle.slice";
+import { clearTripExpenses } from "@/features/traveler(user)/trip-planning/redux/trip-expense/trip-expense.slice";
 
 interface MenuItem {
   label: string;
@@ -88,6 +89,8 @@ const AccountDropdown = ({ onClose }: AccountDropdownProps) => {
       dispatch(clearTripVehicles());
 
       dispatch(clearChat());
+
+      dispatch(clearTripExpenses());
 
       const result = await dispatch(logoutThunk()).unwrap();
 
