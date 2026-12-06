@@ -42,6 +42,7 @@ import {
   joinGroupThunk,
 } from "@/features/traveler(user)/trip-planning/redux/member/member.thunk";
 import { clearTripVehicles } from "@/features/traveler(user)/trip-planning/redux/trip-vehicle/trip-vehicle.slice";
+import { clearTripExpenses } from "@/features/traveler(user)/trip-planning/redux/trip-expense/trip-expense.slice";
 
 interface HeaderProps {
   isDarkMode: boolean;
@@ -116,6 +117,8 @@ export default function Header({
     dispatch(clearTripPlanning());
 
     dispatch(clearTripVehicles());
+
+    dispatch(clearTripExpenses());
 
     navigate("/trip-plan");
   };

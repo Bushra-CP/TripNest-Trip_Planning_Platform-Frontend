@@ -10,6 +10,20 @@ export type TripExpenseType = "ESTIMATED" | "LISTED" | "ACTUAL";
 
 export type TripExpenseStatus = "AVAILABLE" | "UNAVAILABLE";
 
+export type TripExpenseSplitType = "EQUAL" | "CUSTOM";
+
+// Who contributed money towards an expense.
+export interface TripExpensePayment {
+  userId: string;
+  amount: number;
+}
+
+// How much each member is responsible for.
+export interface TripExpenseMemberShare {
+  userId: string;
+  amount: number;
+}
+
 export interface TripExpense {
   _id: string;
   tripId: string;
@@ -21,6 +35,13 @@ export interface TripExpense {
   status: TripExpenseStatus;
   source: string | null;
   details: Record<string, unknown>;
+
+  // Group expense splitting information.
+  payments?: TripExpensePayment[];
+  splitBetween?: string[];
+  splitType?: TripExpenseSplitType;
+  memberShares?: TripExpenseMemberShare[];
+
   createdAt: string;
   updatedAt: string;
 }
@@ -36,6 +57,12 @@ export interface CreateTripExpensePayload {
   status?: TripExpenseStatus;
   source?: string | null;
   details?: Record<string, unknown>;
+
+  // Group expense splitting information.
+  payments?: TripExpensePayment[];
+  splitBetween?: string[];
+  splitType?: TripExpenseSplitType;
+  memberShares?: TripExpenseMemberShare[];
 }
 
 export interface UpdateTripExpensePayload {
@@ -46,6 +73,12 @@ export interface UpdateTripExpensePayload {
   status?: TripExpenseStatus;
   source?: string | null;
   details?: Record<string, unknown>;
+
+  // Group expense splitting information.
+  payments?: TripExpensePayment[];
+  splitBetween?: string[];
+  splitType?: TripExpenseSplitType;
+  memberShares?: TripExpenseMemberShare[];
 }
 
 export interface GetTripExpensesPayload {

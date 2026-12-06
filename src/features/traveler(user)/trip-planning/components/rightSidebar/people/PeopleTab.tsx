@@ -1,105 +1,19 @@
 import { Send, Settings, UserPlus } from "lucide-react";
 
-import { useDispatch, useSelector } from "react-redux";
-import { toast } from "sonner";
+import useTripMembers from "@/features/traveler(user)/trip-planning/hooks/useTripMembers";
 
-import type { AppDispatch, RootState } from "@/app/store";
-
-import { selectUser } from "@/features/traveler(user)/auth/redux/authSelectors";
-
-import {
-  selectMembers,
-  selectMembersLoading,
-  selectMemberUpdating,
-} from "@/features/traveler(user)/trip-planning/redux/member/member.selectors";
-
-import { updateMemberThunk } from "@/features/traveler(user)/trip-planning/redux/member/member.thunk";
-
-import { selectRoomId } from "@/features/traveler(user)/trip-planning/redux/trip-planning/trip-planning.selectors";
-
-interface ThemeProps {
-  surface?: string;
-  border?: string;
-  input?: string;
-  iconButton?: string;
-  divider?: string;
-  primaryText?: string;
-  secondaryText?: string;
-  mutedText?: string;
-}
-
-interface PeopleTabProps {
-  mobile?: boolean;
-  isDarkMode: boolean;
-  theme: ThemeProps;
-}
+import type { PeopleTabProps } from "@/features/traveler(user)/trip-planning/types/member.types";
 
 const PeopleTab = ({ mobile = false, isDarkMode, theme }: PeopleTabProps) => {
-  const dispatch = useDispatch<AppDispatch>();
-
-  // =====================================================
-  // REDUX STATE
-  // =====================================================
-
-  const members = useSelector(selectMembers);
-
-  const roomId = useSelector(selectRoomId);
-
-  const isLoadingMembers = useSelector(selectMembersLoading);
-
-  const isUpdatingMember = useSelector(selectMemberUpdating);
-
-  const user = useSelector(selectUser);
-
-  const { threadId } = useSelector((state: RootState) => state.aiPlanning);
-
-  // =====================================================
-  // UPDATE OWN ROLE
-  // =====================================================
-
-  const handleRoleChange = async (currentRole: "MEMBER" | "GUEST") => {
-    if (!threadId) {
-      toast.error("Trip thread not found");
-      return;
-    }
-
-    const newRole = currentRole === "GUEST" ? "MEMBER" : "GUEST";
-
-    try {
-      await dispatch(
-        updateMemberThunk({
-          threadId,
-          role: newRole,
-        }),
-      ).unwrap();
-
-      toast.success(
-        newRole === "MEMBER" ? "You are now a member" : "You are now a guest",
-      );
-    } catch (error) {
-      toast.error(
-        typeof error === "string" ? error : "Failed to update your role",
-      );
-    }
-  };
-
-  // =====================================================
-  // COPY ROOM ID
-  // =====================================================
-
-  const handleCopyRoomId = async () => {
-    if (!roomId) {
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(roomId);
-
-      toast.success("Room ID copied");
-    } catch {
-      toast.error("Failed to copy Room ID");
-    }
-  };
+  const {
+    members,
+    roomId,
+    isLoadingMembers,
+    isUpdatingMember,
+    user,
+    handleRoleChange,
+    handleCopyRoomId,
+  } = useTripMembers();
 
   return (
     <div className="flex h-full flex-col">

@@ -6,7 +6,12 @@ import type {
   TripExpense,
   TripExpenseCategory,
   TripExpenseType,
+  TripExpensePayment,
+  TripExpenseMemberShare,
+  TripExpenseSplitType,
 } from "@/features/traveler(user)/trip-planning/types/trip-expense.types";
+
+import type { TripMember } from "@/features/traveler(user)/trip-planning/types/member.types";
 
 interface ExpenseFormData {
   category: TripExpenseCategory;
@@ -15,12 +20,17 @@ interface ExpenseFormData {
   costType: TripExpenseType;
   source: string | null;
   details: Record<string, unknown>;
+  payments: TripExpensePayment[];
+  splitBetween: string[];
+  splitType: TripExpenseSplitType;
+  memberShares: TripExpenseMemberShare[];
 }
 
-interface AddExpenseModalProps {
+interface AddEditExpenseModalProps {
   isOpen: boolean;
   isDarkMode: boolean;
   initialExpense?: TripExpense | null;
+  members: TripMember[];
   onClose: () => void;
   onSave: (data: ExpenseFormData) => Promise<void>;
 }
@@ -39,13 +49,14 @@ const costTypes: { label: string; value: TripExpenseType }[] = [
   { label: "Actual", value: "ACTUAL" },
 ];
 
-const AddExpenseModal = ({
+const AddEditExpenseModal = ({
   isOpen,
   isDarkMode,
   initialExpense,
+  members,
   onClose,
   onSave,
-}: AddExpenseModalProps) => {
+}: AddEditExpenseModalProps) => {
   const isEditing = Boolean(initialExpense);
 
   const [category, setCategory] = useState<TripExpenseCategory>("OTHER");
@@ -53,6 +64,17 @@ const AddExpenseModal = ({
   const [amount, setAmount] = useState("");
   const [costType, setCostType] = useState<TripExpenseType>("ACTUAL");
   const [source, setSource] = useState("");
+
+  const [selectedPayers, setSelectedPayers] = useState<string[]>([]);
+  const [paymentAmounts, setPaymentAmounts] = useState<Record<string, string>>(
+    {},
+  );
+
+  const [splitBetween, setSplitBetween] = useState<string[]>([]);
+  const [splitType, setSplitType] = useState<TripExpenseSplitType>("EQUAL");
+
+  const [customShares, setCustomShares] = useState<Record<string, string>>({});
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -68,32 +90,166 @@ const AddExpenseModal = ({
       );
       setCostType(initialExpense.costType);
       setSource(initialExpense.source ?? "");
+
+      const existingPayments = initialExpense.payments ?? [];
+
+      setSelectedPayers(existingPayments.map((payment) => payment.userId));
+
+      setPaymentAmounts(
+        Object.fromEntries(
+          existingPayments.map((payment) => [
+            payment.userId,
+            String(payment.amount),
+          ]),
+        ),
+      );
+
+      setSplitBetween(initialExpense.splitBetween ?? []);
+
+      setSplitType(initialExpense.splitType ?? "EQUAL");
+
+      setCustomShares(
+        Object.fromEntries(
+          (initialExpense.memberShares ?? []).map((share) => [
+            share.userId,
+            String(share.amount),
+          ]),
+        ),
+      );
     } else {
       setCategory("OTHER");
       setTitle("");
       setAmount("");
       setCostType("ACTUAL");
       setSource("");
+
+      setSelectedPayers([]);
+      setPaymentAmounts({});
+
+      setSplitBetween(members.map((member) => member.user._id));
+
+      setSplitType("EQUAL");
+      setCustomShares({});
     }
 
     setError("");
-  }, [isOpen, initialExpense]);
+  }, [isOpen, initialExpense, members]);
 
   if (!isOpen) return null;
+
+  const parsedAmount = Number(amount);
+
+  const isValidAmount =
+    amount.trim() !== "" && Number.isFinite(parsedAmount) && parsedAmount > 0;
+
+  const togglePayer = (userId: string) => {
+    setSelectedPayers((previous) =>
+      previous.includes(userId)
+        ? previous.filter((id) => id !== userId)
+        : [...previous, userId],
+    );
+  };
+
+  const toggleSplitMember = (userId: string) => {
+    setSplitBetween((previous) =>
+      previous.includes(userId)
+        ? previous.filter((id) => id !== userId)
+        : [...previous, userId],
+    );
+  };
+
+  const calculateEqualShares = (): TripExpenseMemberShare[] => {
+    if (!isValidAmount || splitBetween.length === 0) return [];
+
+    const totalPaise = Math.round(parsedAmount * 100);
+    const baseShare = Math.floor(totalPaise / splitBetween.length);
+    const remainder = totalPaise % splitBetween.length;
+
+    return splitBetween.map((userId, index) => ({
+      userId,
+      amount: (baseShare + (index < remainder ? 1 : 0)) / 100,
+    }));
+  };
+
+  const calculateCustomShares = (): TripExpenseMemberShare[] => {
+    return splitBetween.map((userId) => ({
+      userId,
+      amount: Number(customShares[userId] || 0),
+    }));
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-
-    const parsedAmount = Number(amount);
 
     if (!title.trim()) {
       setError("Please enter an expense title.");
       return;
     }
 
-    if (!amount.trim() || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    if (!isValidAmount) {
       setError("Please enter a valid amount.");
+      return;
+    }
+
+    if (members.length === 0) {
+      setError("No trip members are available.");
+      return;
+    }
+
+    if (selectedPayers.length === 0) {
+      setError("Please select at least one person who paid.");
+      return;
+    }
+
+    const payments: TripExpensePayment[] = selectedPayers.map((userId) => ({
+      userId,
+      amount: Number(paymentAmounts[userId] || 0),
+    }));
+
+    if (
+      payments.some(
+        (payment) => !Number.isFinite(payment.amount) || payment.amount <= 0,
+      )
+    ) {
+      setError("Please enter a valid contribution for every selected payer.");
+      return;
+    }
+
+    const totalPaid = payments.reduce(
+      (total, payment) => total + Math.round(payment.amount * 100),
+      0,
+    );
+
+    if (totalPaid !== Math.round(parsedAmount * 100)) {
+      setError("Total contributions must equal the expense amount.");
+      return;
+    }
+
+    if (splitBetween.length === 0) {
+      setError("Please select at least one member to share the expense.");
+      return;
+    }
+
+    const memberShares =
+      splitType === "EQUAL" ? calculateEqualShares() : calculateCustomShares();
+
+    if (
+      memberShares.some(
+        (share) => !Number.isFinite(share.amount) || share.amount < 0,
+      )
+    ) {
+      setError("Please enter valid amounts for all member shares.");
+      return;
+    }
+
+    const totalShares = memberShares.reduce(
+      (total, share) => total + Math.round(share.amount * 100),
+      0,
+    );
+
+    if (totalShares !== Math.round(parsedAmount * 100)) {
+      setError("Total member shares must equal the expense amount.");
       return;
     }
 
@@ -107,6 +263,10 @@ const AddExpenseModal = ({
         costType,
         source: source.trim() || null,
         details: initialExpense?.details ?? {},
+        payments,
+        splitBetween,
+        splitType,
+        memberShares,
       });
 
       onClose();
@@ -128,13 +288,21 @@ const AddExpenseModal = ({
     isDarkMode ? "text-slate-300" : "text-slate-600"
   }`;
 
+  const sectionClass = `rounded-2xl border p-4 space-y-4 ${
+    isDarkMode
+      ? "border-white/10 bg-white/[0.03]"
+      : "border-slate-200 bg-slate-50"
+  }`;
+
+  const memberTextClass = isDarkMode ? "text-slate-300" : "text-slate-700";
+
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
       onClick={saving ? undefined : onClose}
     >
       <div
-        className={`w-full max-w-md rounded-3xl border p-6 shadow-xl ${
+        className={`w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border p-6 shadow-xl ${
           isDarkMode
             ? "bg-slate-900 border-white/10"
             : "bg-white border-slate-200"
@@ -176,7 +344,9 @@ const AddExpenseModal = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* BASIC EXPENSE DETAILS */}
+
           <div>
             <label className={labelClass}>Expense Category</label>
 
@@ -252,6 +422,170 @@ const AddExpenseModal = ({
             />
           </div>
 
+          {/* WHO PAID */}
+
+          <div className={sectionClass}>
+            <div>
+              <h3 className="text-sm font-bold text-emerald-500">Who paid?</h3>
+
+              <p className="mt-1 text-xs text-slate-500">
+                Select the members who contributed money.
+              </p>
+            </div>
+
+            {members.map((member) => {
+              const userId = member.user._id;
+              const isSelected = selectedPayers.includes(userId);
+
+              return (
+                <div key={userId} className="space-y-2">
+                  <label
+                    className={`flex items-center gap-3 text-sm ${memberTextClass}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => togglePayer(userId)}
+                      className="accent-emerald-500"
+                    />
+
+                    <span>{member.user.name}</span>
+                  </label>
+
+                  {isSelected && (
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={paymentAmounts[userId] ?? ""}
+                      onChange={(event) =>
+                        setPaymentAmounts((previous) => ({
+                          ...previous,
+                          [userId]: event.target.value,
+                        }))
+                      }
+                      placeholder="Contribution amount (₹)"
+                      className={inputClass}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            <p className="text-xs text-slate-500">
+              Total paid: ₹
+              {selectedPayers
+                .reduce(
+                  (total, userId) =>
+                    total + Number(paymentAmounts[userId] || 0),
+                  0,
+                )
+                .toFixed(2)}
+            </p>
+          </div>
+
+          {/* WHO SHARES THE EXPENSE */}
+
+          <div className={sectionClass}>
+            <div>
+              <h3 className="text-sm font-bold text-emerald-500">
+                Split expense between
+              </h3>
+
+              <p className="mt-1 text-xs text-slate-500">
+                Select the members responsible for this expense.
+              </p>
+            </div>
+
+            {members.map((member) => (
+              <label
+                key={member.user._id}
+                className={`flex items-center gap-3 text-sm ${memberTextClass}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={splitBetween.includes(member.user._id)}
+                  onChange={() => toggleSplitMember(member.user._id)}
+                  className="accent-emerald-500"
+                />
+
+                <span>{member.user.name}</span>
+              </label>
+            ))}
+          </div>
+
+          {/* SPLIT TYPE */}
+
+          <div className={sectionClass}>
+            <div>
+              <h3 className="text-sm font-bold text-emerald-500">Split type</h3>
+            </div>
+
+            <select
+              value={splitType}
+              onChange={(event) =>
+                setSplitType(event.target.value as TripExpenseSplitType)
+              }
+              className={inputClass}
+            >
+              <option value="EQUAL">Split Equally</option>
+              <option value="CUSTOM">Custom Split</option>
+            </select>
+
+            {splitType === "EQUAL" ? (
+              <div className="space-y-2">
+                {calculateEqualShares().map((share) => {
+                  const member = members.find(
+                    (item) => item.user._id === share.userId,
+                  );
+
+                  return (
+                    <div
+                      key={share.userId}
+                      className={`flex justify-between text-sm ${memberTextClass}`}
+                    >
+                      <span>{member?.user.name ?? "Member"}</span>
+                      <span className="font-bold">
+                        ₹{share.amount.toFixed(2)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {splitBetween.map((userId) => {
+                  const member = members.find(
+                    (item) => item.user._id === userId,
+                  );
+
+                  return (
+                    <div key={userId}>
+                      <label className={labelClass}>
+                        {member?.user.name ?? "Member"}
+                      </label>
+
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={customShares[userId] ?? ""}
+                        onChange={(event) =>
+                          setCustomShares((previous) => ({
+                            ...previous,
+                            [userId]: event.target.value,
+                          }))
+                        }
+                        placeholder="Share amount (₹)"
+                        className={inputClass}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {error && <p className="text-sm text-red-500">{error}</p>}
 
           <div className="flex gap-3 pt-2">
@@ -286,4 +620,4 @@ const AddExpenseModal = ({
   );
 };
 
-export default AddExpenseModal;
+export default AddEditExpenseModal;

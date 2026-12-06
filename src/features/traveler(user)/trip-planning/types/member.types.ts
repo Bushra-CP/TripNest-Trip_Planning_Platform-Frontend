@@ -54,3 +54,22 @@ export interface TripMembersApiResponse {
   message: string;
   data: TripMember[];
 }
+
+export interface ThemeProps {
+  surface?: string;
+  border?: string;
+  input?: string;
+  iconButton?: string;
+  divider?: string;
+  primaryText?: string;
+  secondaryText?: string;
+  mutedText?: string;
+}
+
+export interface PeopleTabProps {
+  mobile?: boolean;
+  isDarkMode: boolean;
+  theme: ThemeProps;
+}
+
+export type MemberRole = "MEMBER" | "GUEST";

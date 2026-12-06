@@ -7,20 +7,28 @@ import {
   Trash2,
   Wallet,
   TrendingUp,
+  CircleDollarSign,
 } from "lucide-react";
 
 import type { RootState } from "@/app/store";
 
 import { useTripExpense } from "@/features/traveler(user)/trip-planning/hooks/useTripExpense";
+import { useExpenseSettlement } from "@/features/traveler(user)/trip-planning/hooks/useExpenseSettlement";
 
-import AddExpenseModal from "./AddEditExpenseModal";
 import DeleteExpenseModal from "./DeleteExpenseModal";
+import AddEditExpenseModal from "./AddEditExpenseModal";
+import BudgetSettlementModal from "./BudgetSettlementModal";
 
 import type {
   TripExpense,
   TripExpenseCategory,
+  TripExpenseMemberShare,
+  TripExpensePayment,
+  TripExpenseSplitType,
   TripExpenseType,
 } from "@/features/traveler(user)/trip-planning/types/trip-expense.types";
+
+import useTripMembers from "../../../hooks/useTripMembers";
 
 interface ThemeProps {
   surface?: string;
@@ -46,6 +54,10 @@ interface ExpenseFormData {
   costType: TripExpenseType;
   source: string | null;
   details: Record<string, unknown>;
+  payments: TripExpensePayment[];
+  splitBetween: string[];
+  splitType: TripExpenseSplitType;
+  memberShares: TripExpenseMemberShare[];
 }
 
 const categories: { label: string; value: TripExpenseCategory }[] = [
@@ -71,9 +83,41 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
+  const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
+
+  const [settlementActionId, setSettlementActionId] = useState<string | null>(
+    null,
+  );
+
+  const [settlementActionError, setSettlementActionError] = useState("");
+
   const { tripId, threadId } = useSelector(
     (state: RootState) => state.aiPlanning,
   );
+
+  const { members, isLoadingMembers } = useTripMembers();
+
+  // --------------------------------------------------
+  // SETTLEMENT HOOK
+  // --------------------------------------------------
+
+  const {
+    isGroupTrip,
+    settlements,
+    suggestions,
+    memberBalances,
+    isLoading: isSettlementLoading,
+    error: settlementError,
+    fetchSuggestions,
+    fetchSettlements,
+    fetchMemberBalances,
+    createSettlement,
+    markAsPaid,
+  } = useExpenseSettlement();
+
+  // --------------------------------------------------
+  // EXPENSE HOOK
+  // --------------------------------------------------
 
   const {
     expenses,
@@ -85,6 +129,10 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
     deleteExpense,
   } = useTripExpense();
 
+  // --------------------------------------------------
+  // FETCH EXPENSES
+  // --------------------------------------------------
+
   useEffect(() => {
     if (!tripId || !threadId) return;
 
@@ -95,7 +143,10 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId, threadId]);
 
-  // Calculate ledger summary from available expenses.
+  // --------------------------------------------------
+  // LEDGER SUMMARY
+  // --------------------------------------------------
+
   const summary = useMemo(() => {
     const availableExpenses = expenses.filter(
       (expense) => expense.status === "AVAILABLE" && expense.amount !== null,
@@ -143,17 +194,25 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
     };
   }, [expenses]);
 
+  // --------------------------------------------------
+  // HELPERS
+  // --------------------------------------------------
+
   const formatAmount = (amount: number | null, currency = "INR") => {
     if (amount === null) return "Price unavailable";
 
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency,
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(amount);
   };
 
   const formatCategory = (category: string) => category.replace(/_/g, " ");
+
+  // --------------------------------------------------
+  // EXPENSE OPERATIONS
+  // --------------------------------------------------
 
   const handleAddExpense = async (data: ExpenseFormData) => {
     if (!tripId || !threadId) {
@@ -171,6 +230,10 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
       status: "AVAILABLE",
       source: data.source,
       details: data.details,
+      payments: data.payments,
+      splitBetween: data.splitBetween,
+      splitType: data.splitType,
+      memberShares: data.memberShares,
     });
   };
 
@@ -189,6 +252,10 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
         costType: data.costType,
         source: data.source,
         details: data.details,
+        payments: data.payments,
+        splitBetween: data.splitBetween,
+        splitType: data.splitType,
+        memberShares: data.memberShares,
       },
     });
 
@@ -223,29 +290,119 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
     }
   };
 
-  const handleModalClose = () => {
+  // --------------------------------------------------
+  // BUDGET MODAL
+  // --------------------------------------------------
+
+  const handleOpenBudgetModal = async () => {
+    if (!tripId || !threadId) return;
+
+    setSettlementActionError("");
+    setIsBudgetModalOpen(true);
+
+    const payload = { tripId, threadId };
+
+    try {
+      await Promise.all([
+        fetchMemberBalances(payload),
+        fetchSuggestions(payload),
+        fetchSettlements(payload),
+      ]);
+    } catch (err) {
+      console.error("Failed to fetch budget and settlement details:", err);
+    }
+  };
+
+  // --------------------------------------------------
+  // SETTLEMENT OPERATIONS
+  // --------------------------------------------------
+
+  const handleCreateSettlement = async (
+    paidBy: string,
+    paidTo: string,
+    amount: number,
+  ) => {
+    if (!tripId || !threadId) return;
+
+    try {
+      setSettlementActionId(`${paidBy}-${paidTo}`);
+      setSettlementActionError("");
+
+      await createSettlement({
+        tripId,
+        threadId,
+        paidBy,
+        paidTo,
+        amount,
+        currency: "INR",
+      });
+    } catch (err) {
+      console.error("Failed to create settlement:", err);
+
+      setSettlementActionError(
+        err instanceof Error ? err.message : "Failed to record repayment.",
+      );
+    } finally {
+      setSettlementActionId(null);
+    }
+  };
+
+  const handleMarkAsPaid = async (settlementId: string) => {
+    if (!tripId || !threadId) return;
+
+    try {
+      setSettlementActionId(settlementId);
+      setSettlementActionError("");
+
+      await markAsPaid({
+        settlementId,
+        tripId,
+        threadId,
+      });
+    } catch (err) {
+      console.error("Failed to update settlement:", err);
+
+      setSettlementActionError(
+        err instanceof Error ? err.message : "Failed to update settlement.",
+      );
+    } finally {
+      setSettlementActionId(null);
+    }
+  };
+
+  // --------------------------------------------------
+  // MODAL OPERATIONS
+  // --------------------------------------------------
+
+  const handleExpenseModalClose = () => {
     setIsAddModalOpen(false);
     setEditingExpense(null);
   };
 
+  // --------------------------------------------------
+  // UI
+  // --------------------------------------------------
+
   return (
     <>
       <div
-        className={`flex-1 overflow-y-auto hide-scrollbar p-6 space-y-8 ${
+        className={`flex-1 space-y-8 overflow-y-auto p-6 hide-scrollbar ${
           mobile ? "max-h-[calc(80vh-180px)]" : ""
         }`}
       >
-        {/* Header */}
+        {/* HEADER */}
+
         <div className="flex items-center justify-between">
           <h3
             className={`text-xs font-black uppercase tracking-[0.2em] ${theme.mutedText}`}
           >
-            Group Split Ledger
+            {isGroupTrip ? "Group Split Ledger" : "Trip Ledger"}
           </h3>
 
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
-            disabled={!tripId || !threadId}
+            disabled={!tripId || !threadId || isLoadingMembers}
             className="flex items-center gap-1.5 text-[#10b981] hover:text-[#059669] text-[10px] font-bold uppercase tracking-widest transition-colors disabled:opacity-50"
           >
             <PlusCircle size={14} />
@@ -253,16 +410,17 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
           </button>
         </div>
 
-        {/* Ledger Summary */}
+        {/* LEDGER SUMMARY */}
+
         <div className="grid grid-cols-2 gap-4">
           <div
-            className={`rounded-2xl p-5 border ${
+            className={`rounded-2xl border p-5 ${
               isDarkMode
                 ? "bg-white/5 border-white/10"
                 : "bg-slate-50 border-slate-200"
             }`}
           >
-            <div className="flex items-center justify-between mb-3">
+            <div className="mb-3 flex items-center justify-between">
               <Wallet size={18} className="text-[#10b981]" />
 
               <span className={`text-[9px] font-bold ${theme.mutedText}`}>
@@ -276,13 +434,13 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
           </div>
 
           <div
-            className={`rounded-2xl p-5 border ${
+            className={`rounded-2xl border p-5 ${
               isDarkMode
                 ? "bg-[#10b981]/5 border-[#10b981]/10"
                 : "bg-emerald-50 border-emerald-100"
             }`}
           >
-            <div className="flex items-center justify-between mb-3">
+            <div className="mb-3 flex items-center justify-between">
               <Receipt size={18} className="text-[#10b981]" />
 
               <span className="text-[9px] font-bold text-[#10b981]">
@@ -294,15 +452,49 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
               {summary.expenseCount}
             </h4>
 
-            <p className={`text-[10px] mt-1 ${theme.secondaryText}`}>
+            <p className={`mt-1 text-[10px] ${theme.secondaryText}`}>
               Expenses
             </p>
           </div>
         </div>
 
-        {/* Category Breakdown */}
+        {/* GROUP BUDGET & SETTLEMENT BUTTON */}
+
+        {isGroupTrip && (
+          <button
+            type="button"
+            onClick={handleOpenBudgetModal}
+            disabled={!tripId || !threadId}
+            className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors ${
+              isDarkMode
+                ? "border-[#10b981]/30 bg-[#10b981]/10 hover:bg-[#10b981]/15"
+                : "border-emerald-200 bg-emerald-50 hover:bg-emerald-100"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-[#10b981]/15 p-3">
+                <CircleDollarSign size={22} className="text-[#10b981]" />
+              </div>
+
+              <div>
+                <p className={`text-sm font-bold ${theme.primaryText}`}>
+                  View Budget & Settlements
+                </p>
+
+                <p className={`mt-1 text-[10px] ${theme.secondaryText}`}>
+                  View member contributions, expense splits and repayments.
+                </p>
+              </div>
+            </div>
+
+            <span className="text-[#10b981] text-xl">→</span>
+          </button>
+        )}
+
+        {/* CATEGORY BREAKDOWN */}
+
         <div>
-          <div className="flex items-center gap-2 mb-4">
+          <div className="mb-4 flex items-center gap-2">
             <TrendingUp size={15} className="text-[#10b981]" />
 
             <p className={`text-[10px] font-black ${theme.mutedText}`}>
@@ -319,7 +511,7 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
 
               return (
                 <div key={category.value}>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="mb-2 flex items-center justify-between">
                     <div>
                       <p className={`text-xs font-bold ${theme.primaryText}`}>
                         {category.label}
@@ -337,7 +529,7 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
                   </div>
 
                   <div
-                    className={`h-1.5 rounded-full overflow-hidden ${
+                    className={`h-1.5 overflow-hidden rounded-full ${
                       isDarkMode ? "bg-white/10" : "bg-slate-100"
                     }`}
                   >
@@ -352,13 +544,14 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
           </div>
         </div>
 
-        {/* Cost Type Summary */}
+        {/* COST TYPE SUMMARY */}
+
         <div
           className={`rounded-2xl border p-4 ${
             theme.border ?? "border-slate-200"
           }`}
         >
-          <p className={`text-[10px] font-black mb-4 ${theme.mutedText}`}>
+          <p className={`mb-4 text-[10px] font-black ${theme.mutedText}`}>
             EXPENSE TYPE SUMMARY
           </p>
 
@@ -368,7 +561,7 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
                 {summary.costTypeCounts.ESTIMATED}
               </p>
 
-              <p className="text-[9px] text-amber-500 font-bold uppercase">
+              <p className="text-[9px] font-bold uppercase text-amber-500">
                 Estimated
               </p>
             </div>
@@ -378,7 +571,7 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
                 {summary.costTypeCounts.LISTED}
               </p>
 
-              <p className="text-[9px] text-blue-500 font-bold uppercase">
+              <p className="text-[9px] font-bold uppercase text-blue-500">
                 Listed
               </p>
             </div>
@@ -388,16 +581,17 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
                 {summary.costTypeCounts.ACTUAL}
               </p>
 
-              <p className="text-[9px] text-[#10b981] font-bold uppercase">
+              <p className="text-[9px] font-bold uppercase text-[#10b981]">
                 Actual
               </p>
             </div>
           </div>
         </div>
 
-        {/* Recent Expenses */}
+        {/* RECENT EXPENSES */}
+
         <div>
-          <p className={`text-[10px] font-black mb-4 ${theme.mutedText}`}>
+          <p className={`mb-4 text-[10px] font-black ${theme.mutedText}`}>
             RECENT EXPENSES
           </p>
 
@@ -428,7 +622,7 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
                 No expenses yet
               </p>
 
-              <p className={`text-xs mt-1 ${theme.secondaryText}`}>
+              <p className={`mt-1 text-xs ${theme.secondaryText}`}>
                 Confirm your transport selection or add an expense to see it
                 here.
               </p>
@@ -440,24 +634,24 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
               {expenses.map((expense) => (
                 <div
                   key={expense._id}
-                  className={`rounded-2xl p-4 border flex items-center gap-4 transition-colors ${
+                  className={`flex items-center gap-4 rounded-2xl border p-4 transition-colors ${
                     theme.surface ?? "bg-slate-50"
                   } ${theme.border ?? "border-slate-200"}`}
                 >
                   <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center text-[#10b981] ${
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-[#10b981] ${
                       theme.input ?? "bg-white"
                     }`}
                   >
                     <Receipt size={18} />
                   </div>
 
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className={`text-sm font-bold ${theme.primaryText}`}>
                       {expense.title}
                     </p>
 
-                    <p className={`text-[10px] mt-1 ${theme.secondaryText}`}>
+                    <p className={`mt-1 text-[10px] ${theme.secondaryText}`}>
                       {formatCategory(expense.category)}
                       {" · "}
                       {expense.costType.toLowerCase()}
@@ -465,13 +659,12 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
 
                     {expense.source && (
                       <p
-                        className={`text-[10px] mt-1 break-all ${theme.mutedText}`}
+                        className={`mt-1 break-all text-[10px] ${theme.mutedText}`}
                       >
                         Source: {expense.source}
                       </p>
                     )}
 
-                    {/* Public Transport Details */}
                     {expense.category === "PUBLIC_TRANSPORT" && (
                       <div
                         className={`mt-2 space-y-1 text-[10px] ${theme.secondaryText}`}
@@ -497,20 +690,16 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
                     )}
                   </div>
 
-                  <div className="text-right shrink-0">
+                  <div className="shrink-0 text-right">
                     <p className={`text-sm font-black ${theme.primaryText}`}>
                       {formatAmount(expense.amount, expense.currency)}
                     </p>
 
-                    {/* <p className="text-[9px] text-[#10b981] font-bold mt-1 uppercase">
-                      {expense.status.toLowerCase()}
-                    </p> */}
-
-                    <div className="flex items-center justify-end gap-3 mt-2">
+                    <div className="mt-2 flex items-center justify-end gap-3">
                       <button
                         type="button"
                         onClick={() => setEditingExpense(expense)}
-                        className="text-slate-400 hover:text-[#10b981] transition-colors"
+                        className="text-slate-400 transition-colors hover:text-[#10b981]"
                         title="Edit expense"
                       >
                         <Pencil size={14} />
@@ -522,7 +711,7 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
                           setDeleteError("");
                           setDeletingExpense(expense);
                         }}
-                        className="text-slate-400 hover:text-red-500 transition-colors"
+                        className="text-slate-400 transition-colors hover:text-red-500"
                         title="Delete expense"
                       >
                         <Trash2 size={14} />
@@ -536,24 +725,29 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
         </div>
       </div>
 
-      {/* Add Expense Modal */}
-      <AddExpenseModal
+      {/* ADD EXPENSE MODAL */}
+
+      <AddEditExpenseModal
         isOpen={isAddModalOpen}
         isDarkMode={isDarkMode}
-        onClose={handleModalClose}
+        members={members}
+        onClose={handleExpenseModalClose}
         onSave={handleAddExpense}
       />
 
-      {/* Edit Expense Modal */}
-      <AddExpenseModal
+      {/* EDIT EXPENSE MODAL */}
+
+      <AddEditExpenseModal
         isOpen={Boolean(editingExpense)}
         isDarkMode={isDarkMode}
         initialExpense={editingExpense}
-        onClose={handleModalClose}
+        members={members}
+        onClose={handleExpenseModalClose}
         onSave={handleUpdateExpense}
       />
 
-      {/* Delete Confirmation Modal */}
+      {/* DELETE CONFIRMATION MODAL */}
+
       <DeleteExpenseModal
         isOpen={Boolean(deletingExpense)}
         isDarkMode={isDarkMode}
@@ -567,6 +761,27 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
         }}
         onConfirm={handleDeleteExpense}
       />
+
+      {/* BUDGET & SETTLEMENT MODAL */}
+
+      <BudgetSettlementModal
+        isOpen={isBudgetModalOpen}
+        isDarkMode={isDarkMode}
+        members={members}
+        expenses={expenses}
+        memberBalances={memberBalances}
+        suggestions={suggestions}
+        settlements={settlements}
+        isLoading={isSettlementLoading}
+        error={settlementError}
+        actionId={settlementActionId}
+        actionError={settlementActionError}
+        onClose={() => setIsBudgetModalOpen(false)}
+        onCreateSettlement={handleCreateSettlement}
+        onMarkAsPaid={handleMarkAsPaid}
+      />
+
+      {/* DELETE ERROR */}
 
       {deleteError && (
         <div className="fixed bottom-6 right-6 z-[120] rounded-xl bg-red-500 px-4 py-3 text-sm text-white shadow-lg">
