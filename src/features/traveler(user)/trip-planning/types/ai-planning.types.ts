@@ -1,8 +1,7 @@
+import type { PublicTransportMessageContext } from "../interfaces/ai-planning.interfaces";
 import type { RoutePlanningResult } from "../interfaces/route.interfaces";
-import type {
-  ChatMessage,
-  TripRequirements,
-} from "../interfaces/trip.interfaces";
+import type { ChatMessage } from "../interfaces/ai-planning.interfaces";
+import type { TripRequirements } from "../interfaces/trip.interfaces";
 import type { GeneratedItinerary } from "./itinerary.types";
 import type { PublicTransportResponse } from "./public-transport.types";
 
@@ -30,6 +29,7 @@ export interface AIChatResponse {
   routeChanged: boolean;
   route: RoutePlanningResult | null;
   publicTransport: PublicTransportResponse | null;
+  publicTransportContext?: PublicTransportMessageContext;
   ragSources: RagSource[];
   generatedItinerary: GeneratedItinerary | null;
 }
