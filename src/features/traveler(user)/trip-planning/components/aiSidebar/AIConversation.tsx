@@ -13,14 +13,20 @@ import {
 import ReactMarkdown from "react-markdown";
 import { useNavigate } from "react-router-dom";
 
-import type { ChatMessage } from "../../interfaces/ai-planning.interfaces";
+import type {
+  ChatMessage,
+  PublicTransportMessageSegment,
+} from "../../interfaces/ai-planning.interfaces";
 
 import type {
   PublicTransportOption,
   PublicTransportSegment,
 } from "../../types/public-transport.types";
 
-import type { CreateTripExpensePayload } from "../../types/trip-expense.types";
+import type {
+  CreateTripExpensePayload,
+  TripExpense,
+} from "../../types/trip-expense.types";
 
 interface AIConversationProps {
   theme: {
@@ -35,6 +41,8 @@ interface AIConversationProps {
   tripId: string | null;
   threadId: string | null;
 
+  expenses: TripExpense[];
+
   onConfirmTransport: (payload: CreateTripExpensePayload) => Promise<unknown>;
 }
 
@@ -47,6 +55,266 @@ interface TransportSegmentCardProps {
 
   onConfirmTransport: AIConversationProps["onConfirmTransport"];
 }
+
+/* ---------------------------------------------------------
+   Transport helpers
+--------------------------------------------------------- */
+
+const getModeIcon = (mode: PublicTransportOption["mode"]) => {
+  switch (mode) {
+    case "BUS":
+      return <Bus size={14} />;
+
+    case "TRAIN":
+      return <Train size={14} />;
+
+    case "FLIGHT":
+      return <Plane size={14} />;
+
+    default:
+      return <Navigation size={14} />;
+  }
+};
+
+const formatDuration = (duration: number | null) => {
+  if (duration === null) return "Duration unavailable";
+
+  const hours = Math.floor(duration / 60);
+  const minutes = duration % 60;
+
+  if (hours === 0) return `${minutes} min`;
+
+  return minutes === 0 ? `${hours} hr` : `${hours} hr ${minutes} min`;
+};
+
+const formatTransportModes = (modes: string[]) => {
+  return modes
+    .map((mode) => {
+      switch (mode) {
+        case "BUS":
+          return "bus";
+
+        case "TRAIN":
+          return "train";
+
+        case "FLIGHT":
+          return "flight";
+
+        default:
+          return mode.toLowerCase();
+      }
+    })
+    .join(", ");
+};
+
+/* ---------------------------------------------------------
+   Match saved transport expense with conversation context
+--------------------------------------------------------- */
+
+const getMatchingTransportExpense = (
+  segment: PublicTransportMessageSegment,
+  expenses: TripExpense[],
+): TripExpense | undefined => {
+  return expenses.find((expense) => {
+    if (expense.category !== "PUBLIC_TRANSPORT") {
+      return false;
+    }
+
+    const details = expense.details;
+
+    const from = details.from;
+    const to = details.to;
+    const mode = details.mode;
+    const travelDate = details.travelDate;
+
+    if (
+      typeof from !== "string" ||
+      typeof to !== "string" ||
+      typeof mode !== "string"
+    ) {
+      return false;
+    }
+
+    const sameRoute =
+      from.trim().toLowerCase() === segment.from.trim().toLowerCase() &&
+      to.trim().toLowerCase() === segment.to.trim().toLowerCase();
+
+    const sameMode = segment.modes.some(
+      (segmentMode) => segmentMode.toUpperCase() === mode.toUpperCase(),
+    );
+
+    const sameDate =
+      segment.travelDate === null || travelDate === segment.travelDate;
+
+    return sameRoute && sameMode && sameDate;
+  });
+};
+
+/* ---------------------------------------------------------
+   Saved transport card
+--------------------------------------------------------- */
+
+const SavedTransportCard = ({
+  expense,
+  theme,
+}: {
+  expense: TripExpense;
+  theme: AIConversationProps["theme"];
+}) => {
+  const details = expense.details;
+
+  const mode =
+    typeof details.mode === "string" ? details.mode.toUpperCase() : "";
+
+  const operator =
+    typeof details.operator === "string" ? details.operator : null;
+
+  const departure =
+    typeof details.departure === "string" ? details.departure : null;
+
+  const arrival = typeof details.arrival === "string" ? details.arrival : null;
+
+  const duration =
+    typeof details.duration === "number" ? details.duration : null;
+
+  const pricePerTicket =
+    typeof details.pricePerTicket === "number" ? details.pricePerTicket : null;
+
+  const passengerCount =
+    typeof details.passengerCount === "number" ? details.passengerCount : null;
+
+  const priceNote =
+    typeof details.priceNote === "string" ? details.priceNote : null;
+
+  const bookingLinks = Array.isArray(details.bookingLinks)
+    ? details.bookingLinks.filter(
+        (link): link is string => typeof link === "string",
+      )
+    : [];
+
+  const pricePer = details.pricePer;
+
+  return (
+    <div
+      className={`mt-3 rounded-lg border border-green-500/30 p-3 ${theme.card}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-green-500/10 text-green-600">
+            {mode === "BUS" ? (
+              <Bus size={14} />
+            ) : mode === "TRAIN" ? (
+              <Train size={14} />
+            ) : mode === "FLIGHT" ? (
+              <Plane size={14} />
+            ) : (
+              <Navigation size={14} />
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <p className={`text-xs font-semibold ${theme.primaryText}`}>
+              {expense.title}
+            </p>
+
+            {operator && (
+              <p className={`mt-0.5 text-[10px] ${theme.secondaryText}`}>
+                {operator}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 rounded-md bg-green-500/10 px-2 py-1 text-[9px] font-semibold text-green-600">
+          <Check size={12} />
+          Saved to Ledger
+        </div>
+      </div>
+
+      <div
+        className={`mt-3 grid grid-cols-2 gap-2 text-[10px] ${theme.secondaryText}`}
+      >
+        <div>
+          <p className="font-medium">Departure</p>
+          <p className={`mt-0.5 ${theme.primaryText}`}>
+            {departure ?? "Not available"}
+          </p>
+        </div>
+
+        <div>
+          <p className="font-medium">Arrival</p>
+          <p className={`mt-0.5 ${theme.primaryText}`}>
+            {arrival ?? "Not available"}
+          </p>
+        </div>
+
+        <div>
+          <p className="font-medium">Duration</p>
+          <p className={`mt-0.5 ${theme.primaryText}`}>
+            {formatDuration(duration)}
+          </p>
+        </div>
+
+        <div>
+          <p className="font-medium">Fare type</p>
+          <p className={`mt-0.5 ${theme.primaryText}`}>
+            {pricePer === "total"
+              ? "Total for passengers"
+              : pricePer === "vehicle"
+                ? "Per vehicle"
+                : "Not specified"}
+          </p>
+        </div>
+      </div>
+
+      {priceNote && (
+        <p className={`mt-2 text-[10px] ${theme.secondaryText}`}>{priceNote}</p>
+      )}
+
+      <div className="mt-3 space-y-1 border-t border-gray-200/20 pt-3">
+        {pricePerTicket !== null && (
+          <p className={`text-xs ${theme.secondaryText}`}>
+            Fare per passenger: ₹{pricePerTicket.toLocaleString("en-IN")}
+          </p>
+        )}
+
+        {passengerCount !== null && (
+          <p className={`text-xs ${theme.secondaryText}`}>
+            Passengers: {passengerCount}
+          </p>
+        )}
+
+        <p className={`text-sm font-bold ${theme.primaryText}`}>
+          Total:{" "}
+          {expense.amount !== null
+            ? `₹${expense.amount.toLocaleString("en-IN")}`
+            : "Amount unavailable"}
+        </p>
+      </div>
+
+      {bookingLinks.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-gray-200/20 pt-3">
+          {bookingLinks.map((link, index) => (
+            <a
+              key={`${link}-${index}`}
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-md bg-[#3B82F6] px-2.5 py-1.5 text-[10px] font-medium text-white transition hover:bg-blue-600"
+            >
+              Book / View
+              <ExternalLink size={10} />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ---------------------------------------------------------
+   Transport option selection card
+--------------------------------------------------------- */
 
 const TransportSegmentCard = ({
   segment,
@@ -61,33 +329,6 @@ const TransportSegmentCard = ({
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const getModeIcon = (mode: PublicTransportOption["mode"]) => {
-    switch (mode) {
-      case "BUS":
-        return <Bus size={14} />;
-
-      case "TRAIN":
-        return <Train size={14} />;
-
-      case "FLIGHT":
-        return <Plane size={14} />;
-
-      default:
-        return <Navigation size={14} />;
-    }
-  };
-
-  const formatDuration = (duration: number | null) => {
-    if (duration === null) return "Duration unavailable";
-
-    const hours = Math.floor(duration / 60);
-    const minutes = duration % 60;
-
-    if (hours === 0) return `${minutes} min`;
-
-    return minutes === 0 ? `${hours} hr` : `${hours} hr ${minutes} min`;
-  };
 
   const handleConfirm = async () => {
     if (selectedIndex === null || !tripId || !threadId || saving) {
@@ -133,7 +374,6 @@ const TransportSegmentCard = ({
           arrival: selectedOption.arrival,
           duration: selectedOption.duration,
 
-          // Price information
           pricePerTicket: selectedOption.pricePerTicket,
           passengerCount: selectedOption.passengerCount,
           pricePer: selectedOption.pricePer,
@@ -145,7 +385,7 @@ const TransportSegmentCard = ({
 
       await onConfirmTransport(payload);
 
-      // Update the UI only after successful persistence.
+      // Show confirmation only after successful database persistence.
       setConfirmedIndex(selectedIndex);
     } catch (error) {
       console.error("Failed to save public transport expense:", error);
@@ -370,12 +610,17 @@ const TransportSegmentCard = ({
   );
 };
 
+/* ---------------------------------------------------------
+   Main AI conversation
+--------------------------------------------------------- */
+
 const AIConversation = ({
   theme,
   messages = [],
   mobile = false,
   tripId,
   threadId,
+  expenses = [],
   onConfirmTransport,
 }: AIConversationProps) => {
   const navigate = useNavigate();
@@ -422,20 +667,25 @@ const AIConversation = ({
                           strong: ({ children }) => (
                             <strong className="font-bold">{children}</strong>
                           ),
+
                           em: ({ children }) => <em>{children}</em>,
+
                           ul: ({ children }) => (
                             <ul className="my-2 list-disc space-y-1 pl-4">
                               {children}
                             </ul>
                           ),
+
                           ol: ({ children }) => (
                             <ol className="my-2 list-decimal space-y-1 pl-4">
                               {children}
                             </ol>
                           ),
+
                           li: ({ children }) => (
                             <li className="pl-1">{children}</li>
                           ),
+
                           p: ({ children }) => (
                             <p className="mb-2 last:mb-0">{children}</p>
                           ),
@@ -446,7 +696,7 @@ const AIConversation = ({
                     </div>
                   </div>
 
-                  {/* Public transportation options */}
+                  {/* Current public transportation options */}
                   {message.publicTransport && (
                     <div className="mt-4 space-y-4 pl-3">
                       {message.publicTransport.segments.map(
@@ -485,6 +735,71 @@ const AIConversation = ({
                       )}
                     </div>
                   )}
+
+                  {/* Previously displayed transport options after refresh */}
+                  {!message.publicTransport &&
+                    message.publicTransportContext?.segments.map(
+                      (segment, index) => {
+                        const savedExpense = getMatchingTransportExpense(
+                          segment,
+                          expenses,
+                        );
+
+                        return (
+                          <div
+                            key={`${segment.from}-${segment.to}-${index}`}
+                            className="mt-4 pl-3"
+                          >
+                            {savedExpense ? (
+                              <SavedTransportCard
+                                expense={savedExpense}
+                                theme={theme}
+                              />
+                            ) : (
+                              <div
+                                className={`rounded-lg border border-gray-200/20 p-3 ${theme.card}`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <Navigation
+                                    size={13}
+                                    className="text-[#3B82F6]"
+                                  />
+
+                                  <p
+                                    className={`text-xs font-semibold ${theme.primaryText}`}
+                                  >
+                                    {formatTransportModes(segment.modes)}{" "}
+                                    transportation
+                                  </p>
+                                </div>
+
+                                <p
+                                  className={`mt-2 text-xs ${theme.secondaryText}`}
+                                >
+                                  {segment.from} → {segment.to}
+                                </p>
+
+                                {segment.travelDate && (
+                                  <p
+                                    className={`mt-1 text-[10px] ${theme.secondaryText}`}
+                                  >
+                                    Travel date: {segment.travelDate}
+                                  </p>
+                                )}
+
+                                <p
+                                  className={`mt-2 text-[10px] ${theme.secondaryText}`}
+                                >
+                                  Transportation options were displayed here.
+                                  You can search for them again whenever you
+                                  need.
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      },
+                    )}
 
                   {/* RAG sources */}
                   {message.ragSources && message.ragSources.length > 0 && (

@@ -87,6 +87,7 @@ export const useAIPlanning = () => {
         content: data.reply,
         ragSources: data.ragSources,
         publicTransport: data.publicTransport,
+        publicTransportContext: data.publicTransportContext,
       };
 
       dispatch(addMessage(assistantMessage));

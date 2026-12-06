@@ -1,10 +1,17 @@
+import { useEffect, useRef } from "react";
+import { useDispatch } from "react-redux";
+
 import { MoreHorizontal, Navigation } from "lucide-react";
+
+import type { AppDispatch } from "@/app/store";
 
 import AIConversation from "./AIConversation";
 import AIInput from "./AIInput";
 
 import { useAIPlanning } from "../../hooks/useAIPlanning";
 import { useTripExpense } from "../../hooks/useTripExpense";
+
+import { getTripExpensesThunk } from "../../redux/trip-expense/trip-expense.thunk";
 
 interface AIContentProps {
   theme: {
@@ -27,9 +34,48 @@ interface AIContentProps {
 }
 
 const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
+  const dispatch = useDispatch<AppDispatch>();
+
   const { messages, loading, handleSend, tripId, threadId } = useAIPlanning();
 
-  const { addExpense } = useTripExpense();
+  const { addExpense, expenses } = useTripExpense();
+
+  // Prevent fetching the same trip expenses repeatedly.
+  const fetchedTripRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!tripId || !threadId) {
+      return;
+    }
+
+    const fetchKey = `${tripId}-${threadId}`;
+
+    if (fetchedTripRef.current === fetchKey) {
+      return;
+    }
+
+    fetchedTripRef.current = fetchKey;
+
+    const fetchExpenses = async () => {
+      try {
+        await dispatch(
+          getTripExpensesThunk({
+            tripId,
+            threadId,
+          }),
+        ).unwrap();
+
+        console.log("Trip expenses restored successfully.");
+      } catch (error) {
+        console.error("Failed to restore trip expenses:", error);
+
+        // Allow another attempt if the request fails.
+        fetchedTripRef.current = null;
+      }
+    };
+
+    fetchExpenses();
+  }, [tripId, threadId, dispatch]);
 
   return (
     <div className="flex min-h-0 flex-col">
@@ -63,6 +109,7 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
         mobile={mobile}
         tripId={tripId}
         threadId={threadId}
+        expenses={expenses}
         onConfirmTransport={addExpense}
       />
 
