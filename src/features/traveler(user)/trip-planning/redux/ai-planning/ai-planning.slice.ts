@@ -73,6 +73,10 @@ const aiPlanningSlice = createSlice({
   initialState,
 
   reducers: {
+    setConversationHistory: (state, action: PayloadAction<ChatMessage[]>) => {
+      state.messages = [defaultAIMessage, ...action.payload];
+    },
+
     addMessage: (state, action: PayloadAction<ChatMessage>) => {
       state.messages.push(action.payload);
     },
@@ -200,6 +204,7 @@ const aiPlanningSlice = createSlice({
 });
 
 export const {
+  setConversationHistory,
   addMessage,
   setMessages,
   setLoading,

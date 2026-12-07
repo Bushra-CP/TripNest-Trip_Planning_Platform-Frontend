@@ -44,14 +44,16 @@ const tripExpenseSlice = createSlice({
       .addCase(addTripExpenseThunk.fulfilled, (state, action) => {
         state.loading = false;
 
+        const expense = action.payload.expense;
+
         const existingIndex = state.expenses.findIndex(
-          (expense) => expense._id === action.payload._id,
+          (item) => item._id === expense._id,
         );
 
         if (existingIndex !== -1) {
-          state.expenses[existingIndex] = action.payload;
+          state.expenses[existingIndex] = expense;
         } else {
-          state.expenses.unshift(action.payload);
+          state.expenses.unshift(expense);
         }
       })
       .addCase(addTripExpenseThunk.rejected, (state, action) => {

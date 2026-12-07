@@ -1,6 +1,7 @@
 import { axiosInstance } from "@/shared/api/axios";
 
 import type {
+  AddTripExpenseResponse,
   CreateTripExpensePayload,
   TripExpense,
   TripExpenseCategory,
@@ -28,7 +29,15 @@ export type UpdateTripExpensePayload = Partial<
 // Add expense
 export const addTripExpense = async (
   payload: CreateTripExpensePayload,
-): Promise<TripExpense> => {
+): Promise<TripExpense | AddTripExpenseResponse> => {
+  if (payload.category === "PUBLIC_TRANSPORT") {
+    const response = await axiosInstance.post<
+      ApiResponse<AddTripExpenseResponse>
+    >("trip-planning/trip-expenses", payload);
+
+    return response.data.data;
+  }
+
   const response = await axiosInstance.post<ApiResponse<TripExpense>>(
     "trip-planning/trip-expenses",
     payload,

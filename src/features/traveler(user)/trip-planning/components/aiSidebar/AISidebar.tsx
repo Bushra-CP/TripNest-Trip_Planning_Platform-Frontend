@@ -43,6 +43,7 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
     handleSkipPublicTransport,
     tripId,
     threadId,
+    tripMode,
   } = useAIPlanning();
 
   const { addExpense, expenses } = useTripExpense();
@@ -117,6 +118,7 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
         tripId={tripId}
         threadId={threadId}
         expenses={expenses}
+        tripMode={tripMode}
         onConfirmTransport={addExpense}
         onSkipTransport={handleSkipPublicTransport}
       />
