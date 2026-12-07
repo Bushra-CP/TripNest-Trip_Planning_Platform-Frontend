@@ -44,6 +44,8 @@ interface AIConversationProps {
   expenses: TripExpense[];
 
   onConfirmTransport: (payload: CreateTripExpensePayload) => Promise<unknown>;
+
+  onSkipTransport: () => Promise<void>;
 }
 
 interface TransportSegmentCardProps {
@@ -54,6 +56,8 @@ interface TransportSegmentCardProps {
   threadId: string | null;
 
   onConfirmTransport: AIConversationProps["onConfirmTransport"];
+
+  onSkipTransport: AIConversationProps["onSkipTransport"];
 }
 
 /* ---------------------------------------------------------
@@ -322,16 +326,20 @@ const TransportSegmentCard = ({
   tripId,
   threadId,
   onConfirmTransport,
+  onSkipTransport,
 }: TransportSegmentCardProps) => {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [confirmedIndex, setConfirmedIndex] = useState<number | null>(null);
-  const [skipped, setSkipped] = useState(false);
 
   const [saving, setSaving] = useState(false);
+  const [skipping, setSkipping] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
 
+  /* Confirm selected transport option */
+
   const handleConfirm = async () => {
-    if (selectedIndex === null || !tripId || !threadId || saving) {
+    if (selectedIndex === null || !tripId || !threadId || saving || skipping) {
       return;
     }
 
@@ -400,18 +408,33 @@ const TransportSegmentCard = ({
     }
   };
 
+  /* Skip public transportation and continue trip planning */
+
+  const handleSkip = async () => {
+    if (skipping || saving || !threadId) {
+      return;
+    }
+
+    setSkipping(true);
+    setError(null);
+
+    try {
+      await onSkipTransport();
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to skip public transportation. Please try again.",
+      );
+    } finally {
+      setSkipping(false);
+    }
+  };
+
   if (segment.status === "UNAVAILABLE" || segment.options.length === 0) {
     return (
       <p className={`mt-2 text-xs ${theme.secondaryText}`}>
         No public transportation options were found for this route.
-      </p>
-    );
-  }
-
-  if (skipped) {
-    return (
-      <p className={`mt-3 text-xs ${theme.secondaryText}`}>
-        No problem! You can select your transport later.
       </p>
     );
   }
@@ -534,10 +557,10 @@ const TransportSegmentCard = ({
               </div>
             )}
 
-            {!skipped && confirmedIndex === null && (
+            {confirmedIndex === null && (
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || skipping}
                 onClick={() => setSelectedIndex(originalIndex)}
                 className={`mt-3 w-full rounded-lg border px-3 py-2 text-xs font-medium transition ${
                   isSelected
@@ -564,7 +587,7 @@ const TransportSegmentCard = ({
           {selectedIndex !== null && (
             <button
               type="button"
-              disabled={saving || !tripId || !threadId}
+              disabled={saving || skipping || !tripId || !threadId}
               onClick={handleConfirm}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -581,11 +604,18 @@ const TransportSegmentCard = ({
 
           <button
             type="button"
-            disabled={saving}
-            onClick={() => setSkipped(true)}
-            className={`w-full rounded-lg border border-gray-300/30 px-4 py-2 text-xs font-medium transition hover:bg-gray-500/10 ${theme.secondaryText}`}
+            disabled={saving || skipping || !threadId}
+            onClick={handleSkip}
+            className={`flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300/30 px-4 py-2 text-xs font-medium transition hover:bg-gray-500/10 disabled:cursor-not-allowed disabled:opacity-50 ${theme.secondaryText}`}
           >
-            Skip for now
+            {skipping ? (
+              <>
+                <Loader2 size={14} className="animate-spin" />
+                Continuing...
+              </>
+            ) : (
+              "Skip for now"
+            )}
           </button>
         </div>
       )}
@@ -622,6 +652,7 @@ const AIConversation = ({
   threadId,
   expenses = [],
   onConfirmTransport,
+  onSkipTransport,
 }: AIConversationProps) => {
   const navigate = useNavigate();
 
@@ -729,6 +760,7 @@ const AIConversation = ({
                               tripId={tripId}
                               threadId={threadId}
                               onConfirmTransport={onConfirmTransport}
+                              onSkipTransport={onSkipTransport}
                             />
                           </div>
                         ),

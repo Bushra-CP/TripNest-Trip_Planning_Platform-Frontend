@@ -4,7 +4,11 @@ import type {
   AIChatResponse,
   RestoreAIPlanningResponse,
 } from "../../types/ai-planning.types";
-import { getPlanningState, sendMessage } from "../../api/ai-planning.api";
+import {
+  getPlanningState,
+  sendMessage,
+  skipPublicTransport,
+} from "../../api/ai-planning.api";
 import type { ChatMessage } from "../../interfaces/ai-planning.interfaces";
 
 interface ApiError {
@@ -49,6 +53,25 @@ export const restorePlanningStateThunk = createAsyncThunk<
 
     return rejectWithValue(
       err.response?.data?.message ?? "Failed to restore trip planning state",
+    );
+  }
+});
+
+export const skipPublicTransportThunk = createAsyncThunk<
+  {
+    threadId: string;
+    conversationHistory: ChatMessage[];
+  },
+  string,
+  { rejectValue: string }
+>("aiPlanning/skipPublicTransport", async (threadId, { rejectWithValue }) => {
+  try {
+    return await skipPublicTransport(threadId);
+  } catch (error) {
+    const err = error as AxiosError<ApiError>;
+
+    return rejectWithValue(
+      err.response?.data?.message ?? "Failed to skip public transportation",
     );
   }
 });

@@ -14,6 +14,7 @@ import { useEffect, useRef } from "react";
 import {
   restorePlanningStateThunk,
   sendMessageThunk,
+  skipPublicTransportThunk,
 } from "../redux/ai-planning/ai-planning.thunk";
 import { fetchTripVehicleCostsThunk } from "../redux/trip-cost/trip-cost.thunk";
 import { selectTripVehicles } from "../redux/trip-vehicle/trip-vehicle.selectors";
@@ -118,6 +119,14 @@ export const useAIPlanning = () => {
     }
   };
 
+  const handleSkipPublicTransport = async (): Promise<void> => {
+    if (!threadId) {
+      throw new Error("Trip planning session not found.");
+    }
+
+    await dispatch(skipPublicTransportThunk(threadId)).unwrap();
+  };
+
   return {
     messages,
     loading,
@@ -130,5 +139,6 @@ export const useAIPlanning = () => {
     routeChanged,
     route,
     handleSend,
+    handleSkipPublicTransport,
   };
 };

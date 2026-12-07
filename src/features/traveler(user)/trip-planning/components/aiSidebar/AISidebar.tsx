@@ -36,7 +36,14 @@ interface AIContentProps {
 const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
   const dispatch = useDispatch<AppDispatch>();
 
-  const { messages, loading, handleSend, tripId, threadId } = useAIPlanning();
+  const {
+    messages,
+    loading,
+    handleSend,
+    handleSkipPublicTransport,
+    tripId,
+    threadId,
+  } = useAIPlanning();
 
   const { addExpense, expenses } = useTripExpense();
 
@@ -111,6 +118,7 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
         threadId={threadId}
         expenses={expenses}
         onConfirmTransport={addExpense}
+        onSkipTransport={handleSkipPublicTransport}
       />
 
       {loading && (
