@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Car,
   CheckCircle2,
@@ -13,6 +14,7 @@ import { useSelector } from "react-redux";
 
 import useVehicleManagement from "../../../hooks/useVehicleManagement";
 import useTripVehicleManagement from "../../../hooks/useTripVehicleManagement";
+import { useTripExpense } from "../../../hooks/useTripExpense";
 
 import VehicleManagementModal from "./vehicle-management-modal/VehicleManagementModal";
 
@@ -67,6 +69,10 @@ interface VehicleCardProps {
   costStatus: "AVAILABLE" | "UNAVAILABLE" | undefined;
   tripCostLoading: boolean;
 
+  /* Ledger */
+  isAddingToLedger: boolean;
+  isAlreadyInLedger: boolean;
+
   isDarkMode: boolean;
 
   onVote: () => void;
@@ -74,6 +80,7 @@ interface VehicleCardProps {
   onRemove: () => void;
   onFinalize: () => void;
   onUnfinalize: () => void;
+  onAddToLedger: () => void;
 }
 
 /* Vehicle type → Lucide icon */
@@ -107,6 +114,9 @@ const VehicleCard = ({
   costStatus,
   tripCostLoading,
 
+  isAddingToLedger,
+  isAlreadyInLedger,
+
   isDarkMode,
 
   onVote,
@@ -114,10 +124,8 @@ const VehicleCard = ({
   onRemove,
   onFinalize,
   onUnfinalize,
+  onAddToLedger,
 }: VehicleCardProps) => {
-  /*
-   * Select the icon before JSX is rendered.
-   */
   const VehicleIcon =
     vehicleIcons[vehicle.type as keyof typeof vehicleIcons] || CircleHelp;
 
@@ -204,9 +212,7 @@ const VehicleCard = ({
           </p>
         )}
 
-        {/* ========================================= */}
         {/* TRIP COST */}
-        {/* ========================================= */}
 
         <div
           className={`mt-4 rounded-xl border p-3 ${
@@ -275,9 +281,35 @@ const VehicleCard = ({
           )}
         </div>
 
-        {/* ========================================= */}
+        {/* ADD TO LEDGER */}
+
+        {isFinal && costStatus === "AVAILABLE" && estimatedCost !== null && (
+          <>
+            {!isAlreadyInLedger ? (
+              <button
+                type="button"
+                onClick={onAddToLedger}
+                disabled={isAddingToLedger}
+                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-[10px] font-black uppercase tracking-widest transition-all ${
+                  isDarkMode
+                    ? "bg-[#10b981]/10 text-[#10b981] hover:bg-[#10b981]/20"
+                    : "bg-[#10b981]/10 text-[#059669] hover:bg-[#10b981]/20"
+                }`}
+              >
+                <Plus size={14} />
+
+                {isAddingToLedger ? "Adding..." : "Add to Ledger"}
+              </button>
+            ) : (
+              <div className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-[#10b981]/10 py-3 text-[10px] font-black uppercase tracking-widest text-[#5d766e]">
+                <CheckCircle2 size={14} />
+                Added to Ledger
+              </div>
+            )}
+          </>
+        )}
+
         {/* GROUP ONLY - VOTING */}
-        {/* ========================================= */}
 
         {isGroupTrip && (
           <div className="mt-4 flex items-center justify-between">
@@ -311,9 +343,7 @@ const VehicleCard = ({
           </div>
         )}
 
-        {/* ========================================= */}
         {/* OWNER ONLY */}
-        {/* ========================================= */}
 
         {isGroupTrip && canFinalize && (
           <>
@@ -358,9 +388,7 @@ const VehicleCard = ({
           </>
         )}
 
-        {/* ========================================= */}
         {/* REMOVE */}
-        {/* ========================================= */}
 
         {canRemove && !isFinal && (
           <button
@@ -410,11 +438,144 @@ const VehiclesTab = ({
     handleUnfinalize,
   } = useTripVehicleManagement();
 
+  const { addExpense, getExpenses } = useTripExpense();
+
+  const [addingVehicleId, setAddingVehicleId] = useState<string | null>(null);
+
+  // Stores actual vehicle IDs that already exist in the ledger.
+  const [addedVehicleIds, setAddedVehicleIds] = useState<string[]>([]);
+
   const user = useSelector(selectUser);
 
   const { threadId } = useSelector((state: RootState) => state.aiPlanning);
 
   const currentUserId = user?.userId;
+
+  /**
+   * Fetch existing expenses and identify vehicles
+   * that have already been added to the ledger.
+   */
+  useEffect(() => {
+    if (!tripId || !threadId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAddedVehicleIds([]);
+      return;
+    }
+
+    const fetchExistingExpenses = async () => {
+      try {
+        const expenses = await getExpenses({
+          tripId,
+          threadId,
+        });
+
+        const existingVehicleIds = expenses
+          .filter((expense) => expense.category === "PRIVATE_TRANSPORT")
+          .map((expense) => expense.details?.vehicleId)
+          .filter((id): id is string => typeof id === "string");
+
+        setAddedVehicleIds(existingVehicleIds);
+      } catch (error) {
+        console.error("Failed to fetch trip expenses:", error);
+      }
+    };
+
+    fetchExistingExpenses();
+  }, [tripId, threadId]);
+
+  /**
+   * Add finalized vehicle to ledger.
+   */
+  const handleAddVehicleToLedger = async (
+    tripVehicle: (typeof tripVehicles)[number],
+    cost: (typeof tripVehicleCosts)[number],
+  ) => {
+    if (!tripId || !threadId) {
+      toast.error("Trip information is unavailable");
+      return;
+    }
+
+    const vehicleId = tripVehicle.vehicle._id;
+
+    if (addingVehicleId === vehicleId) return;
+
+    if (addedVehicleIds.includes(vehicleId)) {
+      toast.info("This vehicle has already been added to the ledger");
+      return;
+    }
+
+    if (cost.costStatus !== "AVAILABLE" || cost.estimatedCost === null) {
+      toast.error("Estimated vehicle cost is unavailable");
+      return;
+    }
+
+    try {
+      setAddingVehicleId(vehicleId);
+
+      // Fetch the latest ledger expenses before adding.
+      const existingExpenses = await getExpenses({
+        tripId,
+        threadId,
+      });
+
+      // Check whether this vehicle already exists in the ledger.
+      const alreadyAdded = existingExpenses.some(
+        (expense) =>
+          expense.category === "PRIVATE_TRANSPORT" &&
+          expense.details?.vehicleId === vehicleId,
+      );
+
+      if (alreadyAdded) {
+        setAddedVehicleIds((previous) =>
+          previous.includes(vehicleId) ? previous : [...previous, vehicleId],
+        );
+
+        toast.info("This vehicle has already been added to the ledger");
+        return;
+      }
+
+      await addExpense({
+        tripId,
+        threadId,
+        category: "PRIVATE_TRANSPORT",
+        title: tripVehicle.vehicle.name,
+        amount: cost.estimatedCost,
+        currency: "INR",
+        costType: "ESTIMATED",
+        status: "AVAILABLE",
+        source: cost.pricingSource,
+        details: {
+          vehicleId,
+          vehicleName: tripVehicle.vehicle.name,
+          vehicleType: tripVehicle.vehicle.type,
+          fuelType: tripVehicle.vehicle.fuelType,
+          fuelEfficiency: tripVehicle.vehicle.fuelEfficiency,
+          seatingCapacity: tripVehicle.vehicle.seatingCapacity,
+          distanceKm: cost.distanceKm,
+          requiredEnergy: cost.requiredEnergy,
+          energyPrice: cost.energyPrice,
+          priceUnit: cost.priceUnit,
+          priceLocation: cost.priceLocation,
+          pricingSource: cost.pricingSource,
+        },
+      });
+
+      // Update the UI immediately after successful addition.
+      setAddedVehicleIds((previous) =>
+        previous.includes(vehicleId) ? previous : [...previous, vehicleId],
+      );
+
+      toast.success("Vehicle added to ledger successfully");
+    } catch (error) {
+      console.error("Failed to add vehicle to ledger:", error);
+
+      toast.error(
+        typeof error === "string" ? error : "Failed to add vehicle to ledger",
+      );
+    } finally {
+      setAddingVehicleId(null);
+    }
+  };
 
   /**
    * When a vehicle is selected from
@@ -452,9 +613,7 @@ const VehiclesTab = ({
             mobile ? "max-h-[calc(80vh-180px)]" : ""
           }`}
         >
-          {/* ========================================= */}
           {/* HEADER */}
-          {/* ========================================= */}
 
           <div className="flex items-center justify-between">
             <h3
@@ -482,9 +641,7 @@ const VehiclesTab = ({
             )}
           </div>
 
-          {/* ========================================= */}
           {/* VEHICLES */}
-          {/* ========================================= */}
 
           <div className="space-y-4">
             {tripVehicles.length === 0 ? (
@@ -522,13 +679,11 @@ const VehiclesTab = ({
                 const canRemove =
                   canAddVehicle && tripVehicle.addedBy === currentUserId;
 
-                /*
-                 * Find the cost belonging
-                 * to this trip vehicle.
-                 */
                 const cost = tripVehicleCosts.find(
                   (item) => item.tripVehicleId === tripVehicle._id,
                 );
+
+                const vehicleId = tripVehicle.vehicle._id;
 
                 return (
                   <VehicleCard
@@ -543,13 +698,14 @@ const VehiclesTab = ({
                     canRemove={canRemove}
                     canFinalize={canFinalize}
                     hasFinalVehicle={hasFinalVehicle}
-                    /* COST */
                     estimatedCost={cost?.estimatedCost ?? null}
                     requiredEnergy={cost?.requiredEnergy ?? null}
                     energyPrice={cost?.energyPrice ?? null}
                     priceUnit={cost?.priceUnit ?? null}
                     costStatus={cost?.costStatus}
                     tripCostLoading={tripCostLoading}
+                    isAddingToLedger={addingVehicleId === vehicleId}
+                    isAlreadyInLedger={addedVehicleIds.includes(vehicleId)}
                     isDarkMode={isDarkMode}
                     onVote={() => handleVote(tripVehicle._id)}
                     onRemoveVote={() => handleRemoveVote(tripVehicle._id)}
@@ -558,15 +714,18 @@ const VehiclesTab = ({
                     }
                     onFinalize={() => handleFinalize(tripVehicle._id)}
                     onUnfinalize={() => handleUnfinalize(tripVehicle._id)}
+                    onAddToLedger={() => {
+                      if (cost) {
+                        handleAddVehicleToLedger(tripVehicle, cost);
+                      }
+                    }}
                   />
                 );
               })
             )}
           </div>
 
-          {/* ========================================= */}
           {/* GROUP LEADING VEHICLE */}
-          {/* ========================================= */}
 
           {isGroupTrip &&
             tripVehicles.length > 0 &&
@@ -652,9 +811,7 @@ const VehiclesTab = ({
               );
             })()}
 
-          {/* ========================================= */}
           {/* SOLO SELECTED VEHICLE */}
-          {/* ========================================= */}
 
           {!isGroupTrip && tripVehicles.length > 0 && (
             <div
@@ -693,9 +850,7 @@ const VehiclesTab = ({
           )}
         </div>
 
-        {/* ========================================= */}
         {/* MESSAGE INPUT */}
-        {/* ========================================= */}
 
         <div
           className={`border-t p-4 ${
@@ -718,9 +873,7 @@ const VehiclesTab = ({
         </div>
       </div>
 
-      {/* ========================================= */}
       {/* VEHICLE MANAGEMENT MODAL */}
-      {/* ========================================= */}
 
       <VehicleManagementModal
         isOpen={isVehicleModalOpen}

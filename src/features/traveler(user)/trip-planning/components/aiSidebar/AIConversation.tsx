@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   Navigation,
@@ -27,6 +27,7 @@ import type {
   CreateTripExpensePayload,
   TripExpense,
 } from "../../types/trip-expense.types";
+
 import type { TripPlanningMode } from "../../interfaces/trip-planning.interfaces";
 
 interface AIConversationProps {
@@ -668,12 +669,49 @@ const AIConversation = ({
 }: AIConversationProps) => {
   const navigate = useNavigate();
 
+  // Reference to the scrollable conversation container.
+  const conversationRef = useRef<HTMLDivElement>(null);
+
+  // Track the previous message count to identify new messages.
+  const previousMessageCountRef = useRef(messages.length);
+
+  /**
+   * Automatically scroll to the latest message.
+   *
+   * New messages:
+   * Smooth scrolling.
+   *
+   * Streaming response updates:
+   * Immediate scrolling to prevent repeated smooth animations.
+   */
+  useEffect(() => {
+    const container = conversationRef.current;
+
+    if (!container) return;
+
+    const isNewMessage = messages.length > previousMessageCountRef.current;
+
+    previousMessageCountRef.current = messages.length;
+
+    const animationFrame = requestAnimationFrame(() => {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: isNewMessage ? "smooth" : "auto",
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(animationFrame);
+    };
+  }, [messages]);
+
   const handleSourceClick = (postId: string) => {
     navigate(`/trip-tales/posts/${postId}`);
   };
 
   return (
     <div
+      ref={conversationRef}
       className={`overflow-y-auto px-4 py-5 space-y-5 ${
         mobile ? "max-h-[55vh]" : "h-[calc(100vh-64px-54px-64px)]"
       }`}
@@ -740,6 +778,7 @@ const AIConversation = ({
                   </div>
 
                   {/* Current public transportation options */}
+
                   {message.publicTransport && (
                     <div className="mt-4 space-y-4 pl-3">
                       {message.publicTransport.segments.map(
@@ -781,6 +820,7 @@ const AIConversation = ({
                   )}
 
                   {/* Previously displayed transport options after refresh */}
+
                   {!message.publicTransport &&
                     message.publicTransportContext?.segments.map(
                       (segment, index) => {
@@ -846,6 +886,7 @@ const AIConversation = ({
                     )}
 
                   {/* RAG sources */}
+
                   {message.ragSources && message.ragSources.length > 0 && (
                     <div className="mt-3 space-y-2 pl-3">
                       <p
