@@ -39,3 +39,23 @@ export const getPlanningState = async (
 
   return response.data.data;
 };
+
+export const skipPublicTransport = async (
+  threadId: string,
+): Promise<{
+  threadId: string;
+  conversationHistory: ChatMessage[];
+}> => {
+  const response = await axiosInstance.post<{
+    success: boolean;
+    message: string;
+    data: {
+      threadId: string;
+      conversationHistory: ChatMessage[];
+    };
+  }>("trip-planning/message/skip-public-transport", {
+    threadId,
+  });
+
+  return response.data.data;
+};

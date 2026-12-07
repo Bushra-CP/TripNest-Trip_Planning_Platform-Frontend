@@ -7,6 +7,7 @@ import type { RoutePlanningResult } from "../../interfaces/route.interfaces";
 import {
   restorePlanningStateThunk,
   sendMessageThunk,
+  skipPublicTransportThunk,
 } from "./ai-planning.thunk";
 import type { GeneratedItinerary } from "../../types/itinerary.types";
 import type { PublicTransportResponse } from "../../types/public-transport.types";
@@ -172,6 +173,28 @@ const aiPlanningSlice = createSlice({
         state.loading = false;
 
         state.error = action.payload ?? "Failed to restore trip planning state";
+      })
+
+      .addCase(skipPublicTransportThunk.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+
+      .addCase(skipPublicTransportThunk.fulfilled, (state, action) => {
+        state.loading = false;
+        state.threadId = action.payload.threadId;
+
+        state.messages = [
+          defaultAIMessage,
+          ...action.payload.conversationHistory,
+        ];
+
+        state.error = null;
+      })
+
+      .addCase(skipPublicTransportThunk.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload ?? "Failed to skip public transportation";
       });
   },
 });
