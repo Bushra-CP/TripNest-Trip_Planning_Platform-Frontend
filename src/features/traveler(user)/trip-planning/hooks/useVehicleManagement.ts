@@ -195,7 +195,7 @@ const useVehicleManagement = ({
       console.error("Failed to delete vehicle:", error);
 
       toast.error(
-        error instanceof Error ? error.message : "Failed to delete vehicle",
+        typeof error === "string" ? error : "Failed to delete vehicle",
       );
     }
   };

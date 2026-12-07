@@ -83,6 +83,9 @@ export interface UpdateTripExpensePayload {
   source?: string | null;
   details?: Record<string, unknown>;
 
+  pricePerPassenger?: number | null;
+  passengerCount?: number | null;
+
   // Group expense splitting information.
   payments?: TripExpensePayment[];
   splitBetween?: string[];

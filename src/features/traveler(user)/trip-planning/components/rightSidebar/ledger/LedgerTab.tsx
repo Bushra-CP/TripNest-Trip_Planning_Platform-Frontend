@@ -58,6 +58,8 @@ interface ExpenseFormData {
   splitBetween: string[];
   splitType: TripExpenseSplitType;
   memberShares: TripExpenseMemberShare[];
+  pricePerPassenger: number | null;
+  passengerCount: number | null;
 }
 
 const categories: { label: string; value: TripExpenseCategory }[] = [
@@ -178,9 +180,11 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
       ESTIMATED: availableExpenses.filter(
         (expense) => expense.costType === "ESTIMATED",
       ).length,
+
       LISTED: availableExpenses.filter(
         (expense) => expense.costType === "LISTED",
       ).length,
+
       ACTUAL: availableExpenses.filter(
         (expense) => expense.costType === "ACTUAL",
       ).length,
@@ -211,7 +215,7 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
   const formatCategory = (category: string) => category.replace(/_/g, " ");
 
   // --------------------------------------------------
-  // EXPENSE OPERATIONS
+  // ADD EXPENSE
   // --------------------------------------------------
 
   const handleAddExpense = async (data: ExpenseFormData) => {
@@ -234,8 +238,14 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
       splitBetween: data.splitBetween,
       splitType: data.splitType,
       memberShares: data.memberShares,
+      pricePerPassenger: data.pricePerPassenger,
+      passengerCount: data.passengerCount,
     });
   };
+
+  // --------------------------------------------------
+  // UPDATE EXPENSE
+  // --------------------------------------------------
 
   const handleUpdateExpense = async (data: ExpenseFormData) => {
     if (!tripId || !threadId || !editingExpense) {
@@ -256,11 +266,17 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
         splitBetween: data.splitBetween,
         splitType: data.splitType,
         memberShares: data.memberShares,
+        pricePerPassenger: data.pricePerPassenger,
+        passengerCount: data.passengerCount,
       },
     });
 
     setEditingExpense(null);
   };
+
+  // --------------------------------------------------
+  // DELETE EXPENSE
+  // --------------------------------------------------
 
   const handleDeleteExpense = async () => {
     if (!tripId || !threadId || !deletingExpense) {
@@ -631,95 +647,109 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
 
           {!loading && expenses.length > 0 && (
             <div className="space-y-4">
-              {expenses.map((expense) => (
-                <div
-                  key={expense._id}
-                  className={`flex items-center gap-4 rounded-2xl border p-4 transition-colors ${
-                    theme.surface ?? "bg-slate-50"
-                  } ${theme.border ?? "border-slate-200"}`}
-                >
+              {expenses.map((expense) => {
+                const pricePerPassenger =
+                  expense.pricePerPassenger ??
+                  (typeof expense.details?.pricePerTicket === "number"
+                    ? expense.details.pricePerTicket
+                    : null);
+
+                const passengerCount =
+                  expense.passengerCount ??
+                  (typeof expense.details?.passengerCount === "number"
+                    ? expense.details.passengerCount
+                    : null);
+
+                return (
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-[#10b981] ${
-                      theme.input ?? "bg-white"
-                    }`}
+                    key={expense._id}
+                    className={`flex items-center gap-4 rounded-2xl border p-4 transition-colors ${
+                      theme.surface ?? "bg-slate-50"
+                    } ${theme.border ?? "border-slate-200"}`}
                   >
-                    <Receipt size={18} />
-                  </div>
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl text-[#10b981] ${
+                        theme.input ?? "bg-white"
+                      }`}
+                    >
+                      <Receipt size={18} />
+                    </div>
 
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-sm font-bold ${theme.primaryText}`}>
-                      {expense.title}
-                    </p>
-
-                    <p className={`mt-1 text-[10px] ${theme.secondaryText}`}>
-                      {formatCategory(expense.category)}
-                      {" · "}
-                      {expense.costType.toLowerCase()}
-                    </p>
-
-                    {expense.source && (
-                      <p
-                        className={`mt-1 break-all text-[10px] ${theme.mutedText}`}
-                      >
-                        Source: {expense.source}
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-sm font-bold ${theme.primaryText}`}>
+                        {expense.title}
                       </p>
-                    )}
 
-                    {expense.category === "PUBLIC_TRANSPORT" && (
-                      <div
-                        className={`mt-2 space-y-1 text-[10px] ${theme.secondaryText}`}
-                      >
-                        {typeof expense.details.mode === "string" && (
-                          <p>Mode: {expense.details.mode}</p>
-                        )}
+                      <p className={`mt-1 text-[10px] ${theme.secondaryText}`}>
+                        {formatCategory(expense.category)}
+                        {" · "}
+                        {expense.costType.toLowerCase()}
+                      </p>
 
-                        {typeof expense.details.pricePerTicket === "number" && (
-                          <p>
-                            Per ticket:{" "}
-                            {formatAmount(
-                              expense.details.pricePerTicket,
-                              expense.currency,
-                            )}
-                          </p>
-                        )}
+                      {expense.source && (
+                        <p
+                          className={`mt-1 break-all text-[10px] ${theme.mutedText}`}
+                        >
+                          Source: {expense.source}
+                        </p>
+                      )}
 
-                        {typeof expense.details.passengerCount === "number" && (
-                          <p>Passengers: {expense.details.passengerCount}</p>
-                        )}
+                      {expense.category === "PUBLIC_TRANSPORT" && (
+                        <div
+                          className={`mt-2 space-y-1 text-[10px] ${theme.secondaryText}`}
+                        >
+                          {typeof expense.details?.mode === "string" && (
+                            <p>Mode: {expense.details.mode}</p>
+                          )}
+
+                          {pricePerPassenger !== null && (
+                            <p>
+                              Per passenger:{" "}
+                              {formatAmount(
+                                pricePerPassenger,
+                                expense.currency,
+                              )}
+                            </p>
+                          )}
+
+                          {passengerCount !== null && (
+                            <p>Passengers: {passengerCount}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      <p className={`text-sm font-black ${theme.primaryText}`}>
+                        {formatAmount(expense.amount, expense.currency)}
+                      </p>
+
+                      <div className="mt-2 flex items-center justify-end gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setEditingExpense(expense)}
+                          className="text-slate-400 transition-colors hover:text-[#10b981]"
+                          title="Edit expense"
+                        >
+                          <Pencil size={14} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError("");
+                            setDeletingExpense(expense);
+                          }}
+                          className="text-slate-400 transition-colors hover:text-red-500"
+                          title="Delete expense"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
-                    )}
-                  </div>
-
-                  <div className="shrink-0 text-right">
-                    <p className={`text-sm font-black ${theme.primaryText}`}>
-                      {formatAmount(expense.amount, expense.currency)}
-                    </p>
-
-                    <div className="mt-2 flex items-center justify-end gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setEditingExpense(expense)}
-                        className="text-slate-400 transition-colors hover:text-[#10b981]"
-                        title="Edit expense"
-                      >
-                        <Pencil size={14} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeleteError("");
-                          setDeletingExpense(expense);
-                        }}
-                        className="text-slate-400 transition-colors hover:text-red-500"
-                        title="Delete expense"
-                      >
-                        <Trash2 size={14} />
-                      </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -730,6 +760,7 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
       <AddEditExpenseModal
         isOpen={isAddModalOpen}
         isDarkMode={isDarkMode}
+        isGroupTrip={isGroupTrip}
         members={members}
         onClose={handleExpenseModalClose}
         onSave={handleAddExpense}
@@ -740,6 +771,7 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
       <AddEditExpenseModal
         isOpen={Boolean(editingExpense)}
         isDarkMode={isDarkMode}
+        isGroupTrip={isGroupTrip}
         initialExpense={editingExpense}
         members={members}
         onClose={handleExpenseModalClose}
