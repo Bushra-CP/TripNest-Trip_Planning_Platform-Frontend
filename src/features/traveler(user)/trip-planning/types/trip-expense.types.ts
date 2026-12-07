@@ -1,3 +1,5 @@
+import type { ChatMessage } from "../interfaces/ai-planning.interfaces";
+
 export type TripExpenseCategory =
   | "PRIVATE_TRANSPORT"
   | "PUBLIC_TRANSPORT"
@@ -34,6 +36,11 @@ export interface TripExpense {
   costType: TripExpenseType;
   status: TripExpenseStatus;
   source: string | null;
+
+  // Public transportation fare information.
+  pricePerPassenger?: number | null;
+  passengerCount?: number | null;
+
   details: Record<string, unknown>;
 
   // Group expense splitting information.
@@ -56,6 +63,8 @@ export interface CreateTripExpensePayload {
   costType: TripExpenseType;
   status?: TripExpenseStatus;
   source?: string | null;
+  pricePerPassenger?: number | null;
+  passengerCount?: number | null;
   details?: Record<string, unknown>;
 
   // Group expense splitting information.
@@ -84,4 +93,9 @@ export interface UpdateTripExpensePayload {
 export interface GetTripExpensesPayload {
   tripId: string;
   threadId: string;
+}
+
+export interface AddTripExpenseResponse {
+  expense: TripExpense;
+  conversationHistory: ChatMessage[];
 }

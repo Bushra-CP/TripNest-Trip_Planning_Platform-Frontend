@@ -11,6 +11,7 @@ import {
   clearTripExpenseError,
   clearTripExpenses,
 } from "../redux/trip-expense/trip-expense.slice";
+import { setConversationHistory } from "../redux/ai-planning/ai-planning.slice";
 
 export const useTripExpense = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -19,13 +20,24 @@ export const useTripExpense = () => {
     (state: RootState) => state.tripExpense,
   );
 
+  const addExpense = async (
+    payload: Parameters<typeof addTripExpenseThunk>[0],
+  ) => {
+    const result = await dispatch(addTripExpenseThunk(payload)).unwrap();
+
+    if (result.conversationHistory) {
+      dispatch(setConversationHistory(result.conversationHistory));
+    }
+
+    return result.expense;
+  };
+
   return {
     expenses,
     loading,
     error,
 
-    addExpense: (payload: Parameters<typeof addTripExpenseThunk>[0]) =>
-      dispatch(addTripExpenseThunk(payload)).unwrap(),
+    addExpense,
 
     getExpenses: (payload: Parameters<typeof getTripExpensesThunk>[0]) =>
       dispatch(getTripExpensesThunk(payload)).unwrap(),

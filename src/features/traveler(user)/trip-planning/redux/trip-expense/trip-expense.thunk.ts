@@ -16,21 +16,39 @@ import type {
   GetTripExpensesPayload,
   TripExpenseCategory,
 } from "../../types/trip-expense.types";
+import type { ChatMessage } from "../../interfaces/ai-planning.interfaces";
 
 interface ApiError {
   message: string;
 }
 
+interface AddTripExpenseResult {
+  expense: TripExpense;
+  conversationHistory?: ChatMessage[];
+}
+
 // Add expense
 export const addTripExpenseThunk = createAsyncThunk<
-  TripExpense,
+  AddTripExpenseResult,
   CreateTripExpensePayload,
   { rejectValue: string }
 >("tripExpense/add", async (payload, { rejectWithValue }) => {
   try {
-    return await addTripExpense(payload);
+    const result = await addTripExpense(payload);
+
+    if ("expense" in result) {
+      return {
+        expense: result.expense,
+        conversationHistory: result.conversationHistory,
+      };
+    }
+
+    return {
+      expense: result,
+    };
   } catch (error) {
     const err = error as AxiosError<ApiError>;
+
     return rejectWithValue(
       err.response?.data?.message ?? "Failed to add expense",
     );

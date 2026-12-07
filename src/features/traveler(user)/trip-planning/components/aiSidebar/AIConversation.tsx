@@ -27,6 +27,7 @@ import type {
   CreateTripExpensePayload,
   TripExpense,
 } from "../../types/trip-expense.types";
+import type { TripPlanningMode } from "../../interfaces/trip-planning.interfaces";
 
 interface AIConversationProps {
   theme: {
@@ -40,7 +41,7 @@ interface AIConversationProps {
 
   tripId: string | null;
   threadId: string | null;
-
+  tripMode: TripPlanningMode | null;
   expenses: TripExpense[];
 
   onConfirmTransport: (payload: CreateTripExpensePayload) => Promise<unknown>;
@@ -182,10 +183,16 @@ const SavedTransportCard = ({
     typeof details.duration === "number" ? details.duration : null;
 
   const pricePerTicket =
-    typeof details.pricePerTicket === "number" ? details.pricePerTicket : null;
+    expense.pricePerPassenger ??
+    (typeof details.pricePerTicket === "number"
+      ? details.pricePerTicket
+      : null);
 
   const passengerCount =
-    typeof details.passengerCount === "number" ? details.passengerCount : null;
+    expense.passengerCount ??
+    (typeof details.passengerCount === "number"
+      ? details.passengerCount
+      : null);
 
   const priceNote =
     typeof details.priceNote === "string" ? details.priceNote : null;
@@ -361,7 +368,10 @@ const TransportSegmentCard = ({
 
         title: `${segment.from} → ${segment.to} (${selectedOption.title})`,
 
-        amount: selectedOption.price,
+        amount:
+          selectedOption.pricePerTicket !== null
+            ? selectedOption.pricePerTicket
+            : selectedOption.price,
 
         currency: "INR",
 
@@ -371,6 +381,9 @@ const TransportSegmentCard = ({
         status: "AVAILABLE",
 
         source: selectedOption.source,
+
+        pricePerPassenger: selectedOption.pricePerTicket,
+        passengerCount: selectedOption.pricePerTicket !== null ? 1 : null,
 
         details: {
           mode: selectedOption.mode,
@@ -383,7 +396,6 @@ const TransportSegmentCard = ({
           duration: selectedOption.duration,
 
           pricePerTicket: selectedOption.pricePerTicket,
-          passengerCount: selectedOption.passengerCount,
           pricePer: selectedOption.pricePer,
 
           priceNote: selectedOption.priceNote,

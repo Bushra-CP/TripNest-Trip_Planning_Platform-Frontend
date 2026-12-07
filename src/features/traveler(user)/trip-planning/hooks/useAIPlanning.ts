@@ -18,6 +18,7 @@ import {
 } from "../redux/ai-planning/ai-planning.thunk";
 import { fetchTripVehicleCostsThunk } from "../redux/trip-cost/trip-cost.thunk";
 import { selectTripVehicles } from "../redux/trip-vehicle/trip-vehicle.selectors";
+import { selectMode } from "../redux/trip-planning/trip-planning.selectors";
 
 export const useAIPlanning = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -36,6 +37,8 @@ export const useAIPlanning = () => {
     routeChanged,
     route,
   } = useSelector((state: RootState) => state.aiPlanning);
+
+  const tripMode = useSelector(selectMode);
 
   const tripVehicles = useSelector(selectTripVehicles);
 
@@ -138,6 +141,7 @@ export const useAIPlanning = () => {
     canGenerateDraft,
     routeChanged,
     route,
+    tripMode,
     handleSend,
     handleSkipPublicTransport,
   };
