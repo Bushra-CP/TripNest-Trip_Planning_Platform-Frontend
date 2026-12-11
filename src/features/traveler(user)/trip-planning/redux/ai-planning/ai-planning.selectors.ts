@@ -26,3 +26,6 @@ export const selectError = (state: RootState) => state.aiPlanning.error;
 
 export const selectGeneratedItinerary = (state: RootState) =>
   state.aiPlanning.generatedItinerary;
+
+export const selectTerminalSelection = (state: RootState) =>
+  state.aiPlanning.terminalSelection;

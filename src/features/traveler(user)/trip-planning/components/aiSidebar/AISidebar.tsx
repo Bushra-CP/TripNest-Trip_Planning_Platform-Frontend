@@ -41,6 +41,9 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
     loading,
     handleSend,
     handleSkipPublicTransport,
+    handleSelectTransportationTerminals,
+    handleRetryTransportationSearch,
+    terminalSelection,
     tripId,
     threadId,
     tripMode,
@@ -121,6 +124,9 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
         tripMode={tripMode}
         onConfirmTransport={addExpense}
         onSkipTransport={handleSkipPublicTransport}
+        onSelectTransportationTerminals={handleSelectTransportationTerminals}
+        onRetryTransportationSearch={handleRetryTransportationSearch}
+        terminalSelection={terminalSelection}
       />
 
       {loading && (

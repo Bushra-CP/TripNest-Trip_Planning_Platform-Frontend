@@ -13,6 +13,8 @@ import type { ChatMessage } from "../interfaces/ai-planning.interfaces";
 import { useEffect, useRef } from "react";
 import {
   restorePlanningStateThunk,
+  retryTransportationSearchThunk,
+  selectTransportationTerminalsThunk,
   sendMessageThunk,
   skipPublicTransportThunk,
 } from "../redux/ai-planning/ai-planning.thunk";
@@ -36,6 +38,7 @@ export const useAIPlanning = () => {
     canGenerateDraft,
     routeChanged,
     route,
+    terminalSelection,
   } = useSelector((state: RootState) => state.aiPlanning);
 
   const tripMode = useSelector(selectMode);
@@ -130,6 +133,60 @@ export const useAIPlanning = () => {
     await dispatch(skipPublicTransportThunk(threadId)).unwrap();
   };
 
+  const handleSelectTransportationTerminals = async (
+    sourceTerminalId: string,
+    destinationTerminalId: string,
+  ): Promise<void> => {
+    if (!threadId) {
+      throw new Error("Trip planning session not found.");
+    }
+
+    try {
+      const result = await dispatch(
+        selectTransportationTerminalsThunk({
+          threadId,
+          sourceTerminalId,
+          destinationTerminalId,
+        }),
+      ).unwrap();
+
+      console.log(
+        "TRANSPORTATION SELECTION API RESPONSE:",
+        JSON.stringify(result, null, 2),
+      );
+    } catch (error) {
+      console.error("Terminal selection failed:", error);
+      throw error;
+    }
+  };
+
+  const handleRetryTransportationSearch = async (
+    sourceTerminalId: string,
+    destinationTerminalId: string,
+  ): Promise<void> => {
+    if (!threadId) {
+      throw new Error("Trip planning session not found.");
+    }
+
+    try {
+      const result = await dispatch(
+        retryTransportationSearchThunk({
+          threadId,
+          sourceTerminalId,
+          destinationTerminalId,
+        }),
+      ).unwrap();
+
+      console.log(
+        "TRANSPORTATION RETRY API RESPONSE:",
+        JSON.stringify(result, null, 2),
+      );
+    } catch (error) {
+      console.error("Transportation retry failed:", error);
+      throw error;
+    }
+  };
+
   return {
     messages,
     loading,
@@ -141,8 +198,11 @@ export const useAIPlanning = () => {
     canGenerateDraft,
     routeChanged,
     route,
+    terminalSelection,
     tripMode,
     handleSend,
     handleSkipPublicTransport,
+    handleSelectTransportationTerminals,
+    handleRetryTransportationSearch,
   };
 };

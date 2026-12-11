@@ -6,6 +6,8 @@ import type {
 } from "../../types/ai-planning.types";
 import {
   getPlanningState,
+  retryTransportationSearch,
+  selectTransportationTerminals,
   sendMessage,
   skipPublicTransport,
 } from "../../api/ai-planning.api";
@@ -18,6 +20,12 @@ interface ApiError {
 interface SendMessagePayload {
   messages: ChatMessage[];
   threadId: string | null;
+}
+
+interface SelectTransportationTerminalsPayload {
+  threadId: string;
+  sourceTerminalId: string;
+  destinationTerminalId: string;
 }
 
 export const sendMessageThunk = createAsyncThunk<
@@ -75,3 +83,56 @@ export const skipPublicTransportThunk = createAsyncThunk<
     );
   }
 });
+
+export const selectTransportationTerminalsThunk = createAsyncThunk<
+  AIChatResponse & { conversationHistory: ChatMessage[] },
+  SelectTransportationTerminalsPayload,
+  { rejectValue: string }
+>(
+  "aiPlanning/selectTransportationTerminals",
+  async (
+    { threadId, sourceTerminalId, destinationTerminalId },
+    { rejectWithValue },
+  ) => {
+    try {
+      return await selectTransportationTerminals(
+        threadId,
+        sourceTerminalId,
+        destinationTerminalId,
+      );
+    } catch (error) {
+      const err = error as AxiosError<ApiError>;
+
+      return rejectWithValue(
+        err.response?.data?.message ??
+          "Failed to select transportation terminals",
+      );
+    }
+  },
+);
+
+export const retryTransportationSearchThunk = createAsyncThunk<
+  AIChatResponse & { conversationHistory: ChatMessage[] },
+  SelectTransportationTerminalsPayload,
+  { rejectValue: string }
+>(
+  "aiPlanning/retryTransportationSearch",
+  async (
+    { threadId, sourceTerminalId, destinationTerminalId },
+    { rejectWithValue },
+  ) => {
+    try {
+      return await retryTransportationSearch(
+        threadId,
+        sourceTerminalId,
+        destinationTerminalId,
+      );
+    } catch (error) {
+      const err = error as AxiosError<ApiError>;
+
+      return rejectWithValue(
+        err.response?.data?.message ?? "Failed to retry transportation search",
+      );
+    }
+  },
+);

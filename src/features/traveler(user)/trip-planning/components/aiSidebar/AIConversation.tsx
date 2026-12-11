@@ -29,6 +29,7 @@ import type {
 } from "../../types/trip-expense.types";
 
 import type { TripPlanningMode } from "../../interfaces/trip-planning.interfaces";
+import type { TerminalSelectionState } from "../../types/terminals.types";
 
 interface AIConversationProps {
   theme: {
@@ -48,6 +49,18 @@ interface AIConversationProps {
   onConfirmTransport: (payload: CreateTripExpensePayload) => Promise<unknown>;
 
   onSkipTransport: () => Promise<void>;
+
+  terminalSelection: TerminalSelectionState | null;
+
+  onSelectTransportationTerminals: (
+    sourceTerminalId: string,
+    destinationTerminalId: string,
+  ) => Promise<void>;
+
+  onRetryTransportationSearch: (
+    sourceTerminalId: string,
+    destinationTerminalId: string,
+  ) => Promise<void>;
 }
 
 interface TransportSegmentCardProps {
@@ -666,24 +679,52 @@ const AIConversation = ({
   expenses = [],
   onConfirmTransport,
   onSkipTransport,
+  onSelectTransportationTerminals,
+  onRetryTransportationSearch,
+  terminalSelection,
 }: AIConversationProps) => {
   const navigate = useNavigate();
 
-  // Reference to the scrollable conversation container.
   const conversationRef = useRef<HTMLDivElement>(null);
-
-  // Track the previous message count to identify new messages.
   const previousMessageCountRef = useRef(messages.length);
 
-  /**
-   * Automatically scroll to the latest message.
-   *
-   * New messages:
-   * Smooth scrolling.
-   *
-   * Streaming response updates:
-   * Immediate scrolling to prevent repeated smooth animations.
-   */
+  // Terminal selection states
+  const [selectedSourceTerminal, setSelectedSourceTerminal] = useState("");
+  const [selectedDestinationTerminal, setSelectedDestinationTerminal] =
+    useState("");
+  const [selectingTerminals, setSelectingTerminals] = useState(false);
+  const [terminalSelectionError, setTerminalSelectionError] = useState<
+    string | null
+  >(null);
+
+  // Reset selections when a new set of terminal options is received.
+  const sourceTerminalKey = terminalSelection?.source.terminals
+    .map((terminal) => terminal.googlePlaceId)
+    .join(",");
+
+  const destinationTerminalKey = terminalSelection?.destination.terminals
+    .map((terminal) => terminal.googlePlaceId)
+    .join(",");
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedSourceTerminal(
+      terminalSelection?.source.selectedTerminal?.googlePlaceId ?? "",
+    );
+
+    setSelectedDestinationTerminal(
+      terminalSelection?.destination.selectedTerminal?.googlePlaceId ?? "",
+    );
+
+    setTerminalSelectionError(null);
+  }, [
+    sourceTerminalKey,
+    destinationTerminalKey,
+    terminalSelection?.source.selectedTerminal?.googlePlaceId,
+    terminalSelection?.destination.selectedTerminal?.googlePlaceId,
+  ]);
+
+  // Automatically scroll to the latest message.
   useEffect(() => {
     const container = conversationRef.current;
 
@@ -703,10 +744,55 @@ const AIConversation = ({
     return () => {
       cancelAnimationFrame(animationFrame);
     };
-  }, [messages]);
+  }, [messages, terminalSelection]);
 
   const handleSourceClick = (postId: string) => {
     navigate(`/trip-tales/posts/${postId}`);
+  };
+
+  // Submit the selected terminals to the backend.
+  const handleTerminalSelection = async () => {
+    if (!selectedSourceTerminal || !selectedDestinationTerminal) {
+      return;
+    }
+
+    try {
+      setSelectingTerminals(true);
+      setTerminalSelectionError(null);
+
+      if (terminalSelection?.status === "COMPLETED") {
+        await onRetryTransportationSearch(
+          selectedSourceTerminal,
+          selectedDestinationTerminal,
+        );
+      } else {
+        await onSelectTransportationTerminals(
+          selectedSourceTerminal,
+          selectedDestinationTerminal,
+        );
+      }
+    } catch (error) {
+      setTerminalSelectionError(
+        error instanceof Error
+          ? error.message
+          : "Transportation search failed. Please try again.",
+      );
+    } finally {
+      setSelectingTerminals(false);
+    }
+  };
+
+  const getTerminalTypeLabel = (type: string) => {
+    switch (type) {
+      case "AIRPORT":
+        return "Airport";
+      case "RAILWAY_STATION":
+        return "Railway Station";
+      case "BUS_STATION":
+        return "Bus Station";
+      default:
+        return type;
+    }
   };
 
   return (
@@ -948,6 +1034,162 @@ const AIConversation = ({
           </div>
         );
       })}
+
+      {/* Transportation terminal selection */}
+
+      {(terminalSelection?.status === "PENDING" ||
+        terminalSelection?.status === "COMPLETED") && (
+        <div className="flex gap-3">
+          <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#3B82F6]">
+            <Navigation size={14} className="text-white" />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div
+              className={`rounded-xl border border-[#3B82F6]/30 p-4 ${theme.card}`}
+            >
+              <h3 className={`text-sm font-semibold ${theme.primaryText}`}>
+                Select your terminals
+              </h3>
+
+              <p className={`mt-1 text-xs ${theme.secondaryText}`}>
+                Choose the departure and arrival terminals to continue your
+                transportation search.
+              </p>
+
+              {/* Source terminal */}
+
+              <div className="mt-4">
+                <label
+                  htmlFor="source-terminal"
+                  className={`mb-1.5 block text-xs font-medium ${theme.primaryText}`}
+                >
+                  Departure terminal
+                </label>
+
+                <select
+                  id="source-terminal"
+                  value={selectedSourceTerminal}
+                  onChange={(event) =>
+                    setSelectedSourceTerminal(event.target.value)
+                  }
+                  disabled={selectingTerminals}
+                  className={`w-full rounded-lg border border-gray-300/30 bg-transparent p-2.5 text-xs outline-none focus:border-[#3B82F6] ${theme.primaryText}`}
+                >
+                  <option value="">Select departure terminal</option>
+
+                  {terminalSelection.source.terminals.map((terminal) => (
+                    <option
+                      key={terminal.googlePlaceId}
+                      value={terminal.googlePlaceId}
+                    >
+                      {terminal.name} — {terminal.city}
+                    </option>
+                  ))}
+                </select>
+
+                {selectedSourceTerminal && (
+                  <p className={`mt-1 text-[10px] ${theme.secondaryText}`}>
+                    {(() => {
+                      const terminal = terminalSelection.source.terminals.find(
+                        (item) => item.googlePlaceId === selectedSourceTerminal,
+                      );
+
+                      return terminal
+                        ? `${getTerminalTypeLabel(terminal.type)}${
+                            terminal.address ? ` · ${terminal.address}` : ""
+                          }`
+                        : "";
+                    })()}
+                  </p>
+                )}
+              </div>
+
+              {/* Destination terminal */}
+
+              <div className="mt-3">
+                <label
+                  htmlFor="destination-terminal"
+                  className={`mb-1.5 block text-xs font-medium ${theme.primaryText}`}
+                >
+                  Arrival terminal
+                </label>
+
+                <select
+                  id="destination-terminal"
+                  value={selectedDestinationTerminal}
+                  onChange={(event) =>
+                    setSelectedDestinationTerminal(event.target.value)
+                  }
+                  disabled={selectingTerminals}
+                  className={`w-full rounded-lg border border-gray-300/30 bg-transparent p-2.5 text-xs outline-none focus:border-[#3B82F6] ${theme.primaryText}`}
+                >
+                  <option value="">Select arrival terminal</option>
+
+                  {terminalSelection.destination.terminals.map((terminal) => (
+                    <option
+                      key={terminal.googlePlaceId}
+                      value={terminal.googlePlaceId}
+                    >
+                      {terminal.name} — {terminal.city}
+                    </option>
+                  ))}
+                </select>
+
+                {selectedDestinationTerminal && (
+                  <p className={`mt-1 text-[10px] ${theme.secondaryText}`}>
+                    {(() => {
+                      const terminal =
+                        terminalSelection.destination.terminals.find(
+                          (item) =>
+                            item.googlePlaceId === selectedDestinationTerminal,
+                        );
+
+                      return terminal
+                        ? `${getTerminalTypeLabel(terminal.type)}${
+                            terminal.address ? ` · ${terminal.address}` : ""
+                          }`
+                        : "";
+                    })()}
+                  </p>
+                )}
+              </div>
+
+              {/* Error message */}
+
+              {terminalSelectionError && (
+                <p className="mt-3 text-xs text-red-500">
+                  {terminalSelectionError}
+                </p>
+              )}
+
+              {/* Submit button */}
+
+              <button
+                type="button"
+                onClick={handleTerminalSelection}
+                disabled={
+                  !selectedSourceTerminal ||
+                  !selectedDestinationTerminal ||
+                  selectingTerminals
+                }
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {selectingTerminals ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    Searching transportation...
+                  </>
+                ) : terminalSelection.status === "COMPLETED" ? (
+                  "Retry Transportation Search"
+                ) : (
+                  "Continue"
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
