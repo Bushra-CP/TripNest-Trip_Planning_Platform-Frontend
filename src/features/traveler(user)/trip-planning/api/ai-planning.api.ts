@@ -59,3 +59,35 @@ export const skipPublicTransport = async (
 
   return response.data.data;
 };
+
+export const selectTransportationTerminals = async (
+  threadId: string,
+  sourceTerminalId: string,
+  destinationTerminalId: string,
+) => {
+  const response = await axiosInstance.post(
+    `trip-planning/trips/${threadId}/transportation/select-terminals`,
+    {
+      sourceTerminalId,
+      destinationTerminalId,
+    },
+  );
+
+  return response.data.data;
+};
+
+export const retryTransportationSearch = async (
+  threadId: string,
+  sourceTerminalId: string,
+  destinationTerminalId: string,
+) => {
+  const response = await axiosInstance.post(
+    `trip-planning/trips/${threadId}/transportation/retry`,
+    {
+      sourceTerminalId,
+      destinationTerminalId,
+    },
+  );
+
+  return response.data.data;
+};

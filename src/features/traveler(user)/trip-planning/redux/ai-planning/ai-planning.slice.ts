@@ -6,11 +6,14 @@ import type { RoutePlanningResult } from "../../interfaces/route.interfaces";
 
 import {
   restorePlanningStateThunk,
+  retryTransportationSearchThunk,
+  selectTransportationTerminalsThunk,
   sendMessageThunk,
   skipPublicTransportThunk,
 } from "./ai-planning.thunk";
 import type { GeneratedItinerary } from "../../types/itinerary.types";
 import type { PublicTransportResponse } from "../../types/public-transport.types";
+import type { TerminalSelectionState } from "../../types/terminals.types";
 
 const defaultAIMessage: ChatMessage = {
   id: crypto.randomUUID(),
@@ -36,6 +39,8 @@ interface AIPlanningState {
 
   route: RoutePlanningResult | null;
 
+  terminalSelection: TerminalSelectionState | null;
+
   publicTransport: PublicTransportResponse | null;
 
   generatedItinerary: GeneratedItinerary | null;
@@ -59,6 +64,8 @@ const initialState: AIPlanningState = {
   routeChanged: false,
 
   route: null,
+
+  terminalSelection: null,
 
   publicTransport: null,
 
@@ -101,6 +108,7 @@ const aiPlanningSlice = createSlice({
   extraReducers: (builder) => {
     builder
 
+      //sendMessageThunk
       .addCase(sendMessageThunk.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -127,6 +135,8 @@ const aiPlanningSlice = createSlice({
 
         state.route = action.payload.route;
 
+        state.terminalSelection = action.payload.terminalSelection ?? null;
+
         state.publicTransport = action.payload.publicTransport;
 
         state.generatedItinerary = action.payload.generatedItinerary;
@@ -139,6 +149,7 @@ const aiPlanningSlice = createSlice({
           action.payload ?? "Failed to send message to AI assistant";
       })
 
+      //restorePlanningStateThunk
       .addCase(restorePlanningStateThunk.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -168,6 +179,8 @@ const aiPlanningSlice = createSlice({
 
         state.route = action.payload.route;
 
+        state.terminalSelection = action.payload.terminalSelection ?? null;
+
         state.publicTransport = action.payload.publicTransport ?? null;
 
         state.generatedItinerary = action.payload.generatedItinerary ?? null;
@@ -179,6 +192,7 @@ const aiPlanningSlice = createSlice({
         state.error = action.payload ?? "Failed to restore trip planning state";
       })
 
+      //skipPublicTransportThunk
       .addCase(skipPublicTransportThunk.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -199,6 +213,120 @@ const aiPlanningSlice = createSlice({
       .addCase(skipPublicTransportThunk.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload ?? "Failed to skip public transportation";
+      })
+
+      //selectTransportationTerminalsThunk
+      .addCase(selectTransportationTerminalsThunk.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+
+      .addCase(
+        selectTransportationTerminalsThunk.fulfilled,
+        (state, action) => {
+          state.loading = false;
+          state.error = null;
+
+          state.threadId = action.payload.threadId;
+          state.tripId = action.payload.tripId;
+
+          const conversationMessages = action.payload.conversationHistory ?? [];
+
+          const lastAssistantMessageIndex = conversationMessages
+            .map((message) => message.role)
+            .lastIndexOf("assistant");
+
+          state.messages = [
+            defaultAIMessage,
+            ...conversationMessages.map((message, index) => {
+              if (
+                index === lastAssistantMessageIndex &&
+                action.payload.publicTransport
+              ) {
+                return {
+                  ...message,
+                  publicTransport: action.payload.publicTransport,
+                };
+              }
+
+              return message;
+            }),
+          ];
+
+          state.tripRequirements = action.payload.requirements;
+          state.missingFields = action.payload.missingFields;
+          state.isComplete = action.payload.isComplete;
+          state.canGenerateDraft = action.payload.canGenerateDraft;
+
+          state.routeChanged = action.payload.routeChanged;
+          state.route = action.payload.route;
+
+          state.terminalSelection = action.payload.terminalSelection ?? null;
+
+          state.publicTransport = action.payload.publicTransport;
+
+          state.generatedItinerary = action.payload.generatedItinerary;
+        },
+      )
+
+      .addCase(selectTransportationTerminalsThunk.rejected, (state, action) => {
+        state.loading = false;
+        state.error =
+          action.payload ?? "Failed to select transportation terminals";
+      })
+
+      //retryTransportationSearchThunk
+      .addCase(retryTransportationSearchThunk.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+
+      .addCase(retryTransportationSearchThunk.fulfilled, (state, action) => {
+        state.loading = false;
+        state.error = null;
+
+        state.threadId = action.payload.threadId;
+        state.tripId = action.payload.tripId;
+
+        const conversationMessages = action.payload.conversationHistory ?? [];
+
+        const lastAssistantMessageIndex = conversationMessages
+          .map((message) => message.role)
+          .lastIndexOf("assistant");
+
+        state.messages = [
+          defaultAIMessage,
+          ...conversationMessages.map((message, index) => {
+            if (
+              index === lastAssistantMessageIndex &&
+              action.payload.publicTransport
+            ) {
+              return {
+                ...message,
+                publicTransport: action.payload.publicTransport,
+              };
+            }
+
+            return message;
+          }),
+        ];
+
+        state.tripRequirements = action.payload.requirements;
+        state.missingFields = action.payload.missingFields;
+        state.isComplete = action.payload.isComplete;
+        state.canGenerateDraft = action.payload.canGenerateDraft;
+
+        state.routeChanged = action.payload.routeChanged;
+        state.route = action.payload.route;
+
+        state.terminalSelection = action.payload.terminalSelection ?? null;
+        state.publicTransport = action.payload.publicTransport;
+        state.generatedItinerary = action.payload.generatedItinerary;
+      })
+
+      .addCase(retryTransportationSearchThunk.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload ?? "Failed to retry transportation search";
       });
   },
 });
