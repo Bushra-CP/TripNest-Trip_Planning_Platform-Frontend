@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import { MoreHorizontal, Navigation } from "lucide-react";
@@ -51,6 +51,8 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
 
   const { addExpense, expenses } = useTripExpense();
 
+  const [showTerminalSelection, setShowTerminalSelection] = useState(true);
+
   // Prevent fetching the same trip expenses repeatedly.
   const fetchedTripRef = useRef<string | null>(null);
 
@@ -88,6 +90,33 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
     fetchExpenses();
   }, [tripId, threadId, dispatch]);
 
+  useEffect(() => {
+    if (
+      terminalSelection?.status === "PENDING" ||
+      terminalSelection?.status === "COMPLETED"
+    ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setShowTerminalSelection(true);
+    }
+  }, [terminalSelection]);
+
+  const handleSendMessage = (message: string) => {
+    setShowTerminalSelection(false);
+    return handleSend(message);
+  };
+
+  const handleConfirmTransport = async (
+    payload: Parameters<typeof addExpense>[0],
+  ) => {
+    await addExpense(payload);
+    setShowTerminalSelection(false);
+  };
+
+  const handleSkipTransport = async () => {
+    await handleSkipPublicTransport();
+    setShowTerminalSelection(false);
+  };
+
   return (
     <div className="flex min-h-0 flex-col">
       {!mobile && (
@@ -122,11 +151,11 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
         threadId={threadId}
         expenses={expenses}
         tripMode={tripMode}
-        onConfirmTransport={addExpense}
-        onSkipTransport={handleSkipPublicTransport}
+        onConfirmTransport={handleConfirmTransport}
+        onSkipTransport={handleSkipTransport}
         onSelectTransportationTerminals={handleSelectTransportationTerminals}
         onRetryTransportationSearch={handleRetryTransportationSearch}
-        terminalSelection={terminalSelection}
+        terminalSelection={showTerminalSelection ? terminalSelection : null}
       />
 
       {loading && (
@@ -135,7 +164,7 @@ const AISidebar = ({ theme, mobile = false }: AIContentProps) => {
         </div>
       )}
 
-      <AIInput theme={theme} onSend={handleSend} disabled={loading} />
+      <AIInput theme={theme} onSend={handleSendMessage} disabled={loading} />
     </div>
   );
 };

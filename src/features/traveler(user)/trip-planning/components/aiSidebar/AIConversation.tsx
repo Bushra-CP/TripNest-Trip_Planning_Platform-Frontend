@@ -802,8 +802,14 @@ const AIConversation = ({
         mobile ? "max-h-[55vh]" : "h-[calc(100vh-64px-54px-64px)]"
       }`}
     >
-      {messages.map((message) => {
+      {messages.map((message, messageIndex) => {
         const isUser = message.role === "user";
+
+        // Check whether the user has sent another message
+        // after this transportation message.
+        const hasLaterUserMessage = messages
+          .slice(messageIndex + 1)
+          .some((item) => item.role === "user");
 
         return (
           <div
@@ -863,51 +869,9 @@ const AIConversation = ({
                     </div>
                   </div>
 
-                  {/* Current public transportation options */}
-
-                  {message.publicTransport && (
-                    <div className="mt-4 space-y-4 pl-3">
-                      {message.publicTransport.segments.map(
-                        (segment, index) => (
-                          <div key={`${segment.from}-${segment.to}-${index}`}>
-                            <div className="flex items-center gap-2">
-                              <Navigation
-                                size={13}
-                                className="text-[#3B82F6]"
-                              />
-
-                              <p
-                                className={`text-xs font-semibold ${theme.primaryText}`}
-                              >
-                                {segment.from} → {segment.to}
-                              </p>
-                            </div>
-
-                            {segment.travelDate && (
-                              <p
-                                className={`mt-1 text-[10px] ${theme.secondaryText}`}
-                              >
-                                Travel date: {segment.travelDate}
-                              </p>
-                            )}
-
-                            <TransportSegmentCard
-                              segment={segment}
-                              theme={theme}
-                              tripId={tripId}
-                              threadId={threadId}
-                              onConfirmTransport={onConfirmTransport}
-                              onSkipTransport={onSkipTransport}
-                            />
-                          </div>
-                        ),
-                      )}
-                    </div>
-                  )}
-
                   {/* Previously displayed transport options after refresh */}
 
-                  {!message.publicTransport &&
+                  {(!message.publicTransport || hasLaterUserMessage) &&
                     message.publicTransportContext?.segments.map(
                       (segment, index) => {
                         const savedExpense = getMatchingTransportExpense(
@@ -1190,6 +1154,49 @@ const AIConversation = ({
           </div>
         </div>
       )}
+
+      {/* Current public transportation options */}
+
+      {messages.map((message, messageIndex) => {
+        const hasLaterUserMessage = messages
+          .slice(messageIndex + 1)
+          .some((item) => item.role === "user");
+
+        if (!message.publicTransport || hasLaterUserMessage) {
+          return null;
+        }
+
+        return (
+          <div key={`transport-${message.id}`} className="ml-10 space-y-4">
+            {message.publicTransport.segments.map((segment, index) => (
+              <div key={`${segment.from}-${segment.to}-${index}`}>
+                <div className="flex items-center gap-2">
+                  <Navigation size={13} className="text-[#3B82F6]" />
+
+                  <p className={`text-xs font-semibold ${theme.primaryText}`}>
+                    {segment.from} → {segment.to}
+                  </p>
+                </div>
+
+                {segment.travelDate && (
+                  <p className={`mt-1 text-[10px] ${theme.secondaryText}`}>
+                    Travel date: {segment.travelDate}
+                  </p>
+                )}
+
+                <TransportSegmentCard
+                  segment={segment}
+                  theme={theme}
+                  tripId={tripId}
+                  threadId={threadId}
+                  onConfirmTransport={onConfirmTransport}
+                  onSkipTransport={onSkipTransport}
+                />
+              </div>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 };
