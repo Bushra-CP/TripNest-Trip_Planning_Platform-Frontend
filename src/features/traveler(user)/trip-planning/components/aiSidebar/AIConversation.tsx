@@ -208,6 +208,14 @@ const SavedTransportCard = ({
       ? details.passengerCount
       : null);
 
+  const selectedClass =
+    details.selectedClass &&
+    typeof details.selectedClass === "object" &&
+    "name" in details.selectedClass &&
+    typeof details.selectedClass.name === "string"
+      ? details.selectedClass.name
+      : null;
+
   const priceNote =
     typeof details.priceNote === "string" ? details.priceNote : null;
 
@@ -255,6 +263,12 @@ const SavedTransportCard = ({
           Saved to Ledger
         </div>
       </div>
+
+      {selectedClass && (
+        <p className={`mt-2 text-xs font-medium ${theme.primaryText}`}>
+          Travel class: {selectedClass}
+        </p>
+      )}
 
       <div
         className={`mt-3 grid grid-cols-2 gap-2 text-[10px] ${theme.secondaryText}`}
@@ -352,9 +366,13 @@ const TransportSegmentCard = ({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [confirmedIndex, setConfirmedIndex] = useState<number | null>(null);
 
+  // Store the selected class separately for each transportation option.
+  const [selectedClasses, setSelectedClasses] = useState<
+    Record<number, string>
+  >({});
+
   const [saving, setSaving] = useState(false);
   const [skipping, setSkipping] = useState(false);
-
   const [error, setError] = useState<string | null>(null);
 
   /* Confirm selected transport option */
@@ -370,6 +388,25 @@ const TransportSegmentCard = ({
       return;
     }
 
+    const selectedClassName = selectedClasses[selectedIndex] ?? "";
+    const selectedClass = selectedOption.classes.find(
+      (item) => item.name === selectedClassName,
+    );
+
+    // A class must be selected when the provider supplies class-wise fares.
+    if (selectedOption.classes.length > 0 && !selectedClass) {
+      setError("Please select a travel class before confirming.");
+      return;
+    }
+
+    const selectedPrice =
+      selectedClass?.price ??
+      selectedOption.pricePerTicket ??
+      selectedOption.price;
+
+    const selectedPricePerPassenger =
+      selectedClass?.price ?? selectedOption.pricePerTicket;
+
     setSaving(true);
     setError(null);
 
@@ -380,12 +417,11 @@ const TransportSegmentCard = ({
 
         category: "PUBLIC_TRANSPORT",
 
-        title: `${segment.from} → ${segment.to} (${selectedOption.title})`,
+        title: `${segment.from} → ${segment.to} (${selectedOption.title}${
+          selectedClass ? ` - ${selectedClass.name}` : ""
+        })`,
 
-        amount:
-          selectedOption.pricePerTicket !== null
-            ? selectedOption.pricePerTicket
-            : selectedOption.price,
+        amount: selectedPrice,
 
         currency: "INR",
 
@@ -396,8 +432,8 @@ const TransportSegmentCard = ({
 
         source: selectedOption.source,
 
-        pricePerPassenger: selectedOption.pricePerTicket,
-        passengerCount: selectedOption.pricePerTicket !== null ? 1 : null,
+        pricePerPassenger: selectedPricePerPassenger,
+        passengerCount: selectedPricePerPassenger !== null ? 1 : null,
 
         details: {
           mode: selectedOption.mode,
@@ -409,7 +445,15 @@ const TransportSegmentCard = ({
           arrival: selectedOption.arrival,
           duration: selectedOption.duration,
 
-          pricePerTicket: selectedOption.pricePerTicket,
+          // Save the selected class and its fare for the Ledger.
+          selectedClass: selectedClass
+            ? {
+                name: selectedClass.name,
+                price: selectedClass.price,
+              }
+            : null,
+
+          pricePerTicket: selectedPricePerPassenger,
           pricePer: selectedOption.pricePer,
 
           priceNote: selectedOption.priceNote,
@@ -478,6 +522,15 @@ const TransportSegmentCard = ({
         const isSelected = selectedIndex === originalIndex;
         const isConfirmed = confirmedIndex === originalIndex;
 
+        const selectedClassName = selectedClasses[originalIndex] ?? "";
+        const selectedClass = option.classes.find(
+          (item) => item.name === selectedClassName,
+        );
+
+        const displayedPrice =
+          selectedClass?.price ??
+          (option.classes.length === 0 ? option.pricePerTicket : null);
+
         return (
           <div
             key={`${option.mode}-${option.title}-${originalIndex}`}
@@ -506,23 +559,71 @@ const TransportSegmentCard = ({
                 </div>
               </div>
 
-              {option.price !== null && (
-                <div className="shrink-0 text-right">
-                  {option.pricePerTicket !== null && (
-                    <p className={`text-xs font-bold ${theme.primaryText}`}>
-                      Per ticket: ₹
-                      {option.pricePerTicket.toLocaleString("en-IN")}
-                    </p>
-                  )}
+              <div className="shrink-0 text-right">
+                {displayedPrice !== null && (
+                  <p className={`text-xs font-bold ${theme.primaryText}`}>
+                    Per ticket: ₹{displayedPrice.toLocaleString("en-IN")}
+                  </p>
+                )}
 
+                {option.classes.length > 0 && !selectedClass && (
+                  <p className={`text-[9px] ${theme.secondaryText}`}>
+                    Select a class to view its fare
+                  </p>
+                )}
+
+                {option.price !== null && (
                   <p className={`text-[9px] ${theme.secondaryText}`}>
                     {option.priceStatus === "LISTED"
                       ? "Listed fare"
                       : "Estimated fare"}
                   </p>
-                </div>
-              )}
+                )}
+              </div>
             </div>
+
+            {/* Travel class selection */}
+            {option.classes.length > 0 && (
+              <div className="mt-3">
+                <label
+                  htmlFor={`travel-class-${originalIndex}`}
+                  className={`mb-1.5 block text-xs font-medium ${theme.primaryText}`}
+                >
+                  Select travel class
+                </label>
+
+                <select
+                  id={`travel-class-${originalIndex}`}
+                  value={selectedClassName}
+                  onChange={(event) =>
+                    setSelectedClasses((previous) => ({
+                      ...previous,
+                      [originalIndex]: event.target.value,
+                    }))
+                  }
+                  disabled={saving || skipping || confirmedIndex !== null}
+                  className={`w-full rounded-lg border border-gray-300/30 bg-transparent p-2.5 text-xs outline-none focus:border-[#3B82F6] ${theme.primaryText}`}
+                >
+                  <option value="">Choose a class</option>
+
+                  {option.classes.map((travelClass) => (
+                    <option key={travelClass.name} value={travelClass.name}>
+                      {travelClass.name} — ₹
+                      {travelClass.price.toLocaleString("en-IN")}
+                    </option>
+                  ))}
+                </select>
+
+                {selectedClass && (
+                  <p
+                    className={`mt-1.5 text-xs font-semibold ${theme.primaryText}`}
+                  >
+                    Selected fare: ₹
+                    {selectedClass.price.toLocaleString("en-IN")}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div
               className={`mt-3 grid grid-cols-2 gap-2 text-[10px] ${theme.secondaryText}`}
@@ -555,7 +656,7 @@ const TransportSegmentCard = ({
                     ? "Total for passengers"
                     : option.pricePer === "vehicle"
                       ? "Per vehicle"
-                      : "Not specified"}
+                      : "Per passenger"}
                 </p>
               </div>
             </div>
@@ -587,7 +688,10 @@ const TransportSegmentCard = ({
               <button
                 type="button"
                 disabled={saving || skipping}
-                onClick={() => setSelectedIndex(originalIndex)}
+                onClick={() => {
+                  setSelectedIndex(originalIndex);
+                  setError(null);
+                }}
                 className={`mt-3 w-full rounded-lg border px-3 py-2 text-xs font-medium transition ${
                   isSelected
                     ? "border-[#3B82F6] bg-[#3B82F6]/10 text-[#3B82F6]"
@@ -613,7 +717,14 @@ const TransportSegmentCard = ({
           {selectedIndex !== null && (
             <button
               type="button"
-              disabled={saving || skipping || !tripId || !threadId}
+              disabled={
+                saving ||
+                skipping ||
+                !tripId ||
+                !threadId ||
+                (segment.options[selectedIndex]?.classes.length > 0 &&
+                  !selectedClasses[selectedIndex])
+              }
               onClick={handleConfirm}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
             >

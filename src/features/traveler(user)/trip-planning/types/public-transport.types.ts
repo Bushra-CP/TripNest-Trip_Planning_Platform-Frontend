@@ -4,6 +4,11 @@ export type PublicTransportPriceStatus = "LISTED" | "ESTIMATED";
 
 export type PublicTransportStatus = "AVAILABLE" | "UNAVAILABLE";
 
+export interface PublicTransportClass {
+  name: string;
+  price: number;
+}
+
 export interface PublicTransportOption {
   mode: PublicTransportMode;
   title: string;
@@ -25,6 +30,9 @@ export interface PublicTransportOption {
   pricePer: string | null;
   priceStatus: PublicTransportPriceStatus | null;
   priceNote: string | null;
+
+  // Available travel classes and their individual fares.
+  classes: PublicTransportClass[];
 
   source: string | null;
   bookingLinks: string[];
