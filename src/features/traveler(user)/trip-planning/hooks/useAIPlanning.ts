@@ -142,18 +142,13 @@ export const useAIPlanning = () => {
     }
 
     try {
-      const result = await dispatch(
+      await dispatch(
         selectTransportationTerminalsThunk({
           threadId,
           sourceTerminalId,
           destinationTerminalId,
         }),
       ).unwrap();
-
-      console.log(
-        "TRANSPORTATION SELECTION API RESPONSE:",
-        JSON.stringify(result, null, 2),
-      );
     } catch (error) {
       console.error("Terminal selection failed:", error);
       throw error;
