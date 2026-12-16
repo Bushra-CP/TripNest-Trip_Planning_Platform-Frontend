@@ -378,6 +378,19 @@ const TransportSegmentCard = ({
   /* Confirm selected transport option */
 
   const handleConfirm = async () => {
+    console.log("HANDLE CONFIRM FUNCTION CALLED");
+
+    if (selectedIndex === null || !tripId || !threadId || saving || skipping) {
+      console.log("CONFIRMATION BLOCKED:", {
+        selectedIndex,
+        tripId,
+        threadId,
+        saving,
+        skipping,
+      });
+      return;
+    }
+
     if (selectedIndex === null || !tripId || !threadId || saving || skipping) {
       return;
     }
@@ -437,6 +450,8 @@ const TransportSegmentCard = ({
 
         details: {
           mode: selectedOption.mode,
+          plannedFrom: segment.plannedFrom,
+          plannedTo: segment.plannedTo,
           from: segment.from,
           to: segment.to,
           travelDate: segment.travelDate,

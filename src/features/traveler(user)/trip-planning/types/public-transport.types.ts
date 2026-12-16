@@ -39,6 +39,9 @@ export interface PublicTransportOption {
 }
 
 export interface PublicTransportSegment {
+  plannedFrom: string | null;
+  plannedTo: string | null;
+
   from: string;
   to: string;
   travelDate: string | null;
