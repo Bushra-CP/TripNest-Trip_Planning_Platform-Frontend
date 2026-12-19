@@ -227,6 +227,29 @@ const SavedTransportCard = ({
 
   const pricePer = details.pricePer;
 
+  //FORMAT TIME
+  const formatIndianDateTime = (dateTime: string | null): string => {
+    if (!dateTime) {
+      return "Not available";
+    }
+
+    const date = new Date(dateTime);
+
+    if (isNaN(date.getTime())) {
+      return "Not available";
+    }
+
+    return date.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
   return (
     <div
       className={`mt-3 rounded-lg border border-green-500/30 p-3 ${theme.card}`}
@@ -276,14 +299,14 @@ const SavedTransportCard = ({
         <div>
           <p className="font-medium">Departure</p>
           <p className={`mt-0.5 ${theme.primaryText}`}>
-            {departure ?? "Not available"}
+            {formatIndianDateTime(departure)}
           </p>
         </div>
 
         <div>
           <p className="font-medium">Arrival</p>
           <p className={`mt-0.5 ${theme.primaryText}`}>
-            {arrival ?? "Not available"}
+            {formatIndianDateTime(arrival)}
           </p>
         </div>
 
@@ -529,6 +552,29 @@ const TransportSegmentCard = ({
       ? [segment.options[confirmedIndex]]
       : segment.options;
 
+  //FORMAT TIME
+  const formatIndianDateTime = (dateTime: string | null): string => {
+    if (!dateTime) {
+      return "Not available";
+    }
+
+    const date = new Date(dateTime);
+
+    if (isNaN(date.getTime())) {
+      return "Not available";
+    }
+
+    return date.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
   return (
     <div className="mt-3 space-y-3">
       {visibleOptions.map((option, index) => {
@@ -646,14 +692,14 @@ const TransportSegmentCard = ({
               <div>
                 <p className="font-medium">Departure</p>
                 <p className={`mt-0.5 ${theme.primaryText}`}>
-                  {option.departure ?? "Not available"}
+                  {formatIndianDateTime(option.departure) ?? "Not available"}
                 </p>
               </div>
 
               <div>
                 <p className="font-medium">Arrival</p>
                 <p className={`mt-0.5 ${theme.primaryText}`}>
-                  {option.arrival ?? "Not available"}
+                  {formatIndianDateTime(option.arrival) ?? "Not available"}
                 </p>
               </div>
 

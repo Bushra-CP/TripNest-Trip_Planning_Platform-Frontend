@@ -36,21 +36,30 @@ export const changeEmailThunk = createAsyncThunk(
 
   async (payload: ChangeEmailRequest, { rejectWithValue }) => {
     try {
+      console.log("THUNK 1: Change email thunk started");
+
       const response = await privacySettingsApi.changeEmail(payload);
 
-      // console.log(response.data);
+      console.log("THUNK 2: API response:", response.data);
 
-      sessionStorage.setItem(
-        "pendingChangeEmail",
-        JSON.stringify({
-          userId: response.data.userId,
-          email: payload.newEmail,
-          expiresAt: Date.now() + 60 * 1000,
-        }),
+      const pendingData = {
+        userId: response.data.userId,
+        email: payload.newEmail,
+        expiresAt: Date.now() + 60 * 1000,
+      };
+
+      sessionStorage.setItem("pendingChangeEmail", JSON.stringify(pendingData));
+
+      console.log("THUNK 3: Session storage updated");
+      console.log(
+        "THUNK 4: Pending data:",
+        sessionStorage.getItem("pendingChangeEmail"),
       );
 
       return response.data;
     } catch (error) {
+      console.error("THUNK ERROR:", error);
+
       const err = error as AxiosError<ApiError>;
 
       return rejectWithValue(err.response?.data?.message);

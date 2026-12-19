@@ -41,7 +41,7 @@ export const privacySettingsApi = {
       payload,
     );
 
-    // console.log(response.data);
+    console.log("CHANGE EMAIL API RESPONSE:", response.data);
 
     return response.data;
   },

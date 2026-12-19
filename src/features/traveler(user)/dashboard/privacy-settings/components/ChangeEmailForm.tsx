@@ -29,7 +29,13 @@ const ChangeEmailForm = () => {
         </p>
       </header>
 
-      <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+      <form
+        className="space-y-6"
+        onSubmit={handleSubmit(onSubmit, (errors) => {
+          console.log("FORM VALIDATION FAILED:", errors);
+        })}
+      >
+        {" "}
         {/* Current Email */}
         <div className="space-y-2">
           <label className="text-[11px] font-bold uppercase tracking-widest block ml-1 text-gray-700">
@@ -55,7 +61,6 @@ const ChangeEmailForm = () => {
             />
           </div>
         </div>
-
         {/* New Email */}
         <div className="space-y-2">
           <label className="text-[11px] font-bold uppercase tracking-widest block ml-1 text-gray-700">
@@ -80,7 +85,6 @@ const ChangeEmailForm = () => {
             <p className="text-xs text-red-500">{errors.newEmail.message}</p>
           )}
         </div>
-
         {/* Confirm Email */}
         <div className="space-y-2">
           <label className="text-[11px] font-bold uppercase tracking-widest block ml-1 text-gray-700">
@@ -107,7 +111,6 @@ const ChangeEmailForm = () => {
             </p>
           )}
         </div>
-
         {/* Password */}
         <div className="space-y-2">
           <label className="text-[11px] font-bold uppercase tracking-widest block ml-1 text-gray-700">
@@ -142,7 +145,6 @@ const ChangeEmailForm = () => {
             </p>
           )}
         </div>
-
         {/* Info */}
         <div className="bg-[#eef4f9] border border-[#cfdce4]/50 rounded-2xl p-4 flex gap-4">
           <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
@@ -154,7 +156,6 @@ const ChangeEmailForm = () => {
             email will only be updated after successful verification.
           </p>
         </div>
-
         {/* Submit */}
         <button
           type="submit"

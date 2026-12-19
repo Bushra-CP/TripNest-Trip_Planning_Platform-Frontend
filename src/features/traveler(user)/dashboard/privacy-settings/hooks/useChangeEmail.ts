@@ -40,13 +40,16 @@ export const useChangeEmail = () => {
 
   const onSubmit = async (data: ChangeEmailFormData) => {
     try {
-      console.log(data);
+      console.log("1. Form submitted:", data);
 
       if (!currentEmail) {
+        console.log("2. Current email is missing!");
         return;
       }
 
-      await dispatch(
+      console.log("3. Calling changeEmailThunk...");
+
+      const response = await dispatch(
         changeEmailThunk({
           currentEmail,
           newEmail: data.newEmail,
@@ -54,11 +57,16 @@ export const useChangeEmail = () => {
         }),
       ).unwrap();
 
+      console.log("4. API response:", response);
+
+      console.log("5. Attempting navigation to OTP page...");
+
       navigate("/otp-verification");
+
+      console.log("6. Navigation executed!");
     } catch (error) {
-      console.error(error);
+      console.error("Change email error:", error);
       toast.error(error as string);
-      // Error toast
     }
   };
 

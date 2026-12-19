@@ -7,4 +7,5 @@ export interface UserResponse {
   isActive?: boolean;
   role: UserRole;
   profileImage: string;
+  provider: string;
 }
