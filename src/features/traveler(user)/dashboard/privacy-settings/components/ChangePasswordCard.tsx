@@ -2,7 +2,7 @@ import { LockKeyhole, ChevronRight } from "lucide-react";
 import { usePrivacySettings } from "../hooks/usePrivacySettings";
 
 const ChangePasswordCard = () => {
-  const { onChangePassword } = usePrivacySettings();
+  const { isGoogleUser, onChangePassword } = usePrivacySettings();
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-4 sm:p-6 rounded-2xl border border-slate-100 hover:bg-slate-50/50 transition-all">
@@ -16,17 +16,29 @@ const ChangePasswordCard = () => {
         </p>
 
         <p className="text-xs sm:text-sm text-gray-900 tracking-[0.25em] sm:tracking-[0.35em]">
-          ••••••••••••••••
+          {isGoogleUser ? "Not available" : "••••••••••••••••"}
         </p>
 
-        <p className="hidden sm:block text-xs text-slate-400 mt-1">
-          Change your account password regularly for better security.
+        <p className="text-xs text-slate-400 mt-1">
+          {isGoogleUser
+            ? "You signed in with Google. Password management is handled through your Google account."
+            : "Change your account password regularly for better security."}
         </p>
       </div>
 
       <button
         onClick={onChangePassword}
-        className="h-9 sm:h-10 px-4 sm:px-5 text-xs sm:text-sm rounded-xl border-2 border-[#6c63ff] text-[#6c63ff] hover:bg-[#6c63ff] hover:text-white transition flex items-center justify-center gap-2 w-full sm:w-auto"
+        disabled={isGoogleUser}
+        title={
+          isGoogleUser
+            ? "Password management is handled through Google."
+            : "Change password"
+        }
+        className={`h-9 sm:h-10 px-4 sm:px-5 text-xs sm:text-sm rounded-xl border-2 transition flex items-center justify-center gap-2 w-full sm:w-auto ${
+          isGoogleUser
+            ? "border-slate-200 text-slate-400 bg-slate-50 cursor-not-allowed"
+            : "border-[#6c63ff] text-[#6c63ff] hover:bg-[#6c63ff] hover:text-white"
+        }`}
       >
         Change
         <ChevronRight size={14} />

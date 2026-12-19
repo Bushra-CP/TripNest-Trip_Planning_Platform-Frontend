@@ -5,7 +5,7 @@ import RegisterPage from "@/features/traveler(user)/register/pages/RegisterPage"
 import LoginPage from "@/features/traveler(user)/auth/pages/LoginPage";
 import HomePage from "@/features/traveler(user)/home/pages/HomePage";
 import ForgotPasswordPage from "@/features/traveler(user)/forgot-password/pages/ForgotPasswordPage";
-import ProtectedRoute from "@/routes/ProtectedRoute";
+import ProtectedRoute from "@/Routes/ProtectedRoute";
 import UnauthorizedPage from "@/features/traveler(user)/error-pages/pages/UnauthorizedPage";
 import NotFoundPage from "@/features/traveler(user)/error-pages/pages/NotFoundPage";
 import ResetPasswordPage from "@/features/traveler(user)/forgot-password/pages/ResetPasswordPage";
@@ -18,7 +18,7 @@ import AdminLoginPage from "@/features/admin/login/pages/AdminLoginPage";
 import AdminDashboardPage from "@/features/admin/dashboard/pages/AdminDashboardPage";
 import AdminLayout from "@/layouts/AdminLayout";
 import UserManagement from "@/features/admin/user-management/pages/UserManagement";
-import PublicRoute from "@/routes/PublicRoute";
+import PublicRoute from "@/Routes/PublicRoute";
 import { APP_ROUTES } from "@/shared/constants/routes.constants";
 import RightSidebar from "@/features/traveler(user)/trip-planning/components/rightSidebar/RightSidebar";
 import TripPlanningPage from "@/features/traveler(user)/trip-planning/pages/TripPlanningPage";
@@ -36,11 +36,12 @@ export default function AppRoutes() {
     <>
       <BrowserRouter>
         <Routes>
+          {/* OTP VERIFICATION - Accessible to authenticated and unauthenticated users */}
+          <Route path={APP_ROUTES.OTP_VERIFICATION} element={<OtpPage />} />
           /*----------------------- PUBLIC ROUTES ------------------------*/
           <Route element={<PublicRoute />}>
             <Route path={APP_ROUTES.LOGIN} element={<LoginPage />} />
             <Route path={APP_ROUTES.REGISTER} element={<RegisterPage />} />
-            <Route path={APP_ROUTES.OTP_VERIFICATION} element={<OtpPage />} />
             <Route
               path={APP_ROUTES.FORGOT_PASSWORD}
               element={<ForgotPasswordPage />}

@@ -395,6 +395,25 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
     setEditingExpense(null);
   };
 
+  //FORMAT TIME
+  const formatIndianDateTime = (dateTime: string): string => {
+    const date = new Date(dateTime);
+
+    if (isNaN(date.getTime())) {
+      return dateTime;
+    }
+
+    return date.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
   // --------------------------------------------------
   // UI
   // --------------------------------------------------
@@ -701,6 +720,24 @@ const LedgerTab = ({ mobile = false, isDarkMode, theme }: LedgerTabProps) => {
                           {typeof expense.details?.mode === "string" && (
                             <p>Mode: {expense.details.mode}</p>
                           )}
+
+                          {typeof expense.details?.departure === "string" &&
+                            expense.details.departure && (
+                              <p>
+                                Departure:{" "}
+                                {formatIndianDateTime(
+                                  expense.details.departure,
+                                )}
+                              </p>
+                            )}
+
+                          {typeof expense.details?.arrival === "string" &&
+                            expense.details.arrival && (
+                              <p>
+                                Arrival:{" "}
+                                {formatIndianDateTime(expense.details.arrival)}
+                              </p>
+                            )}
 
                           {pricePerPassenger !== null && (
                             <p>
