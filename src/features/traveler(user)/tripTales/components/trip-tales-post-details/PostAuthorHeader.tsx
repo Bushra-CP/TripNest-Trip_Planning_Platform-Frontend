@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { CheckCircle2, MapPin, UserPlus } from "lucide-react";
+import React from "react";
+import { CheckCircle2, MapPin } from "lucide-react";
 
 import type { CreatePostResponse } from "../../types/trip-tales.types";
 
@@ -8,8 +8,6 @@ interface PostAuthorHeaderProps {
 }
 
 const PostAuthorHeader: React.FC<PostAuthorHeaderProps> = ({ post }) => {
-  const [isFollowing, setIsFollowing] = useState(false);
-
   const formattedDate = new Date(post.createdAt).toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -65,20 +63,6 @@ const PostAuthorHeader: React.FC<PostAuthorHeaderProps> = ({ post }) => {
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setIsFollowing((previous) => !previous)}
-          className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm active:scale-95 ${
-            isFollowing
-              ? "bg-slate-100 text-slate-700 border border-slate-200"
-              : "bg-[#15803D] hover:bg-[#166534] text-white shadow-[#15803D]/20"
-          }`}
-        >
-          <UserPlus className="w-3.5 h-3.5" />
-
-          <span>{isFollowing ? "Following" : "Follow"}</span>
-        </button>
       </div>
     </section>
   );

@@ -19,6 +19,7 @@ import { updateTravelerProfileSchema } from "@/features/traveler(user)/dashboard
 import { toast } from "sonner";
 import type { TravelerProfileResponse } from "../types/traveler-profile.response";
 import type { UpdateTravelerProfileRequest } from "../types/update-traveler-profile.request";
+import { updateName } from "@/features/traveler(user)/auth/redux/authSlice";
 
 export const useProfileForm = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -111,6 +112,8 @@ export const useProfileForm = () => {
   const onSubmit = async (data: UpdateTravelerProfileRequest) => {
     try {
       console.log(data);
+
+      dispatch(updateName(data.fullName));
 
       const res = await dispatch(UpdateTravelerProfileThunk(data)).unwrap();
 

@@ -13,6 +13,7 @@ import {
   fetchMyPostByIdThunk,
   updateMyPostThunk,
   deleteMyPostThunk,
+  fetchTripTalesSidebarThunk,
 } from "../redux/trip-tales.thunk";
 
 import {
@@ -40,6 +41,11 @@ export const useTripTales = () => {
     error,
     newPostsAvailable,
 
+    // Sidebar
+    sidebarData,
+    sidebarLoading,
+    sidebarError,
+
     myProfile,
     profileLoading,
     profileError,
@@ -66,6 +72,14 @@ export const useTripTales = () => {
 
   const fetchPosts = useCallback(() => {
     return dispatch(fetchPostsThunk());
+  }, [dispatch]);
+
+  // ==========================================
+  // TRIPTALES SIDEBAR
+  // ==========================================
+
+  const fetchSidebarData = useCallback(() => {
+    return dispatch(fetchTripTalesSidebarThunk());
   }, [dispatch]);
 
   const createPost = useCallback(
@@ -216,6 +230,12 @@ export const useTripTales = () => {
     clearNewPosts,
     handleCommentsClick,
     handlePostClick,
+
+    // Sidebar
+    sidebarData,
+    sidebarLoading,
+    sidebarError,
+    fetchSidebarData,
 
     // My profile
     myProfile,

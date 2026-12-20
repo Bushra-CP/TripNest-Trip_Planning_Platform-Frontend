@@ -11,6 +11,13 @@ export const APP_ROUTES = {
   SETTINGS: "/settings",
   CHANGE_PASSWORD: "/change-password",
   CHANGE_EMAIL: "/change-email",
+  TRIPTALES: "/trip-tales",
+  POST_DETAILS: "/trip-tales/posts/:postId",
+  EDIT_PROFILE: "/edit-profile",
+  MY_TRIPS: "/my-trips",
+  MY_REPORTS: "/my-reports",
+  TRIP_PLAN: "/trip-plan",
+  PLAN: "/plan",
 
   //ADMIN RELATED
   ADMIN_LOGIN: "/admin/login",
@@ -60,6 +67,7 @@ export const SERVER_ROUTES = {
 
   //TripTales RELATED
   CREATE_POST: "/trip-tales/posts",
+  GET_TRIPTALES_SIDEBAR: "/trip-tales/sidebar",
   GET_POSTS: "/trip-tales/posts",
   GET_POST_BY_ID: "/trip-tales/posts/:postId",
 

@@ -1,7 +1,6 @@
 import {
   User,
   Map,
-  Bookmark,
   FileText,
   Settings,
   LogOut,
@@ -42,12 +41,6 @@ const menuItems: MenuItem[] = [
     sub: "View your planned trips",
     path: "/my-trips",
     icon: Map,
-  },
-  {
-    label: "Saved Trips",
-    sub: "Your bookmarked destinations",
-    path: "/saved-trips",
-    icon: Bookmark,
   },
   {
     label: "My Posts",

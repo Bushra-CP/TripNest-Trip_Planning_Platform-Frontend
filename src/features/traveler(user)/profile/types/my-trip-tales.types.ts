@@ -52,6 +52,4 @@ export interface ProfileData {
   bio: string;
   location: string;
   postCount: number;
-  followers: number;
-  following: number;
 }

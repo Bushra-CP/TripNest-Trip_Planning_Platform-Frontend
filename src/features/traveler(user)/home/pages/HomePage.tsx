@@ -1,9 +1,12 @@
+import { APP_ROUTES } from "@/shared/constants/routes.constants";
 import { Map, ArrowRight, Globe } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
 
 import { FaXTwitter } from "react-icons/fa6"; // X (Twitter)
+import { useNavigate } from "react-router-dom";
 
 const HomePage = () => {
+  const navigate = useNavigate();
   return (
     <div className="min-h-screen bg-[#f8f9fa] font-inter text-slate-900">
       <main className="pt-24 pb-12 space-y-20">
@@ -21,11 +24,17 @@ const HomePage = () => {
                 experiences—all from one intelligent platform.
               </p>
               <div className="flex flex-wrap gap-4 pt-2">
-                <button className="px-8 h-12 bg-[#6c63ff] hover:bg-[#5a52d5] text-white font-bold rounded-lg shadow-lg shadow-[#6c63ff]/25 transition-all active:scale-95">
+                <button
+                  className="px-8 h-12 bg-[#6c63ff] hover:bg-[#5a52d5] text-white font-bold rounded-lg shadow-lg shadow-[#6c63ff]/25 transition-all active:scale-95"
+                  onClick={() => navigate(APP_ROUTES.TRIP_PLAN)}
+                >
                   Start Planning
                 </button>
-                <button className="px-8 h-12 bg-white border border-slate-200 hover:border-[#6c63ff] hover:text-[#6c63ff] text-slate-700 font-bold rounded-lg transition-all active:scale-95">
-                  Explore Trip Connect
+                <button
+                  className="px-8 h-12 bg-white border border-slate-200 hover:border-[#6c63ff] hover:text-[#6c63ff] text-slate-700 font-bold rounded-lg transition-all active:scale-95"
+                  onClick={() => navigate(APP_ROUTES.TRIPTALES)}
+                >
+                  Explore Trip Tales
                 </button>
               </div>
             </div>
@@ -58,7 +67,10 @@ const HomePage = () => {
                 Indian terrains, estimate fuel costs in ₹, and collaborate with
                 your group in real-time.
               </p>
-              <button className="flex items-center gap-2 text-[#6c63ff] font-bold hover:gap-3 transition-all">
+              <button
+                className="flex items-center gap-2 text-[#6c63ff] font-bold hover:gap-3 transition-all"
+                onClick={() => navigate(APP_ROUTES.TRIP_PLAN)}
+              >
                 Explore AI Plan <ArrowRight size={18} />
               </button>
             </div>
@@ -100,7 +112,10 @@ const HomePage = () => {
                 reels, discover breathtaking destinations through the eyes of
                 others, and follow your favorite travel creators.
               </p>
-              <button className="flex items-center gap-2 text-[#6c63ff] font-bold hover:gap-3 transition-all">
+              <button
+                className="flex items-center gap-2 text-[#6c63ff] font-bold hover:gap-3 transition-all"
+                onClick={() => navigate(APP_ROUTES.TRIPTALES)}
+              >
                 Explore Feed <ArrowRight size={18} />
               </button>
             </div>

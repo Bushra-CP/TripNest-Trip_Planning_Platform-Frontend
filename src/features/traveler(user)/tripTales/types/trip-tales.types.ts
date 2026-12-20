@@ -56,8 +56,6 @@ export interface MyProfile {
 
 export interface MyProfileStats {
   posts: number;
-  followers: number;
-  following: number;
 }
 
 export interface MyProfileResponse {
@@ -222,4 +220,32 @@ export interface CommentApiResponse {
 
 export interface CreateCommentData {
   content: string;
+}
+
+// ==========================================
+// TRIPTALES SIDEBAR
+// ==========================================
+
+export interface TrendingPlace {
+  rank: string;
+  name: string;
+  stories: string;
+}
+
+export interface TopStoryteller {
+  userId: string;
+  name: string;
+  avatar: string;
+  stats: string;
+}
+
+export interface TripTalesSidebarResponse {
+  trendingPlaces: TrendingPlace[];
+  topStorytellers: TopStoryteller[];
+}
+
+export interface TripTalesSidebarApiResponse {
+  success: boolean;
+  message: string;
+  data: TripTalesSidebarResponse;
 }

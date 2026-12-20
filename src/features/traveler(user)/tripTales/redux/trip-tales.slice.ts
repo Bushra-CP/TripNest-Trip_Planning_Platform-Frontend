@@ -8,6 +8,7 @@ import {
   fetchMyPostByIdThunk,
   updateMyPostThunk,
   deleteMyPostThunk,
+  fetchTripTalesSidebarThunk,
 } from "./trip-tales.thunk";
 
 import type {
@@ -15,6 +16,7 @@ import type {
   MyPostResponse,
   MyPostsPagination,
   MyProfileResponse,
+  TripTalesSidebarResponse,
 } from "../types/trip-tales.types";
 
 interface TripTalesState {
@@ -23,6 +25,9 @@ interface TripTalesState {
   loading: boolean;
   error: string | null;
   newPostsAvailable: boolean;
+  sidebarData: TripTalesSidebarResponse | null;
+  sidebarLoading: boolean;
+  sidebarError: string | null;
 
   // My profile
   myProfile: MyProfileResponse | null;
@@ -54,6 +59,9 @@ const initialState: TripTalesState = {
   loading: false,
   error: null,
   newPostsAvailable: false,
+  sidebarData: null,
+  sidebarLoading: false,
+  sidebarError: null,
 
   myProfile: null,
   profileLoading: false,
@@ -146,6 +154,23 @@ const tripTalesSlice = createSlice({
       .addCase(fetchPostsThunk.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload ?? "Failed to fetch posts";
+      })
+
+      // FETCH SIDEBAR DATA
+      .addCase(fetchTripTalesSidebarThunk.pending, (state) => {
+        state.sidebarLoading = true;
+        state.sidebarError = null;
+      })
+
+      .addCase(fetchTripTalesSidebarThunk.fulfilled, (state, action) => {
+        state.sidebarLoading = false;
+        state.sidebarData = action.payload;
+      })
+
+      .addCase(fetchTripTalesSidebarThunk.rejected, (state, action) => {
+        state.sidebarLoading = false;
+        state.sidebarError =
+          action.payload ?? "Failed to fetch TripTales sidebar data";
       })
 
       // ==========================================

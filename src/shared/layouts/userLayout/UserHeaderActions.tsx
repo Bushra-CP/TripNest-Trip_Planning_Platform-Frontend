@@ -1,4 +1,4 @@
-import { Bell, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useSelector } from "react-redux";
 import { selectUser } from "@/features/traveler(user)/auth/redux/authSelectors";
 import { useHeader } from "@/shared/hooks/useHeader";
@@ -14,37 +14,11 @@ const UserHeaderActions = () => {
 
   return (
     <div className="flex items-center gap-5">
-      {/* Notifications */}
-
-      <button
-        className="
-          relative
-          rounded-full
-          p-2
-          transition
-          hover:bg-gray-100
-        "
-      >
-        <Bell size={18} />
-
-        <span
-          className="
-            absolute
-            right-2
-            top-2
-            h-2.5
-            w-2.5
-            rounded-full
-            bg-red-500
-          "
-        />
-      </button>
-
       {/* Avatar */}
 
       <div
         ref={dropdownRef}
-        className={`relative ${isDropdownOpen ? "z-[9999]" : "z-auto"}`}
+        className={`relative ${isDropdownOpen ? "z-9999" : "z-auto"}`}
       >
         <button
           onClick={toggleDropdown}

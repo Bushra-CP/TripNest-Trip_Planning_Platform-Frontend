@@ -7,6 +7,7 @@ import type {
   MyPostsQuery,
   MyPostsResponse,
   MyProfileResponse,
+  TripTalesSidebarResponse,
   UpdateMyPostData,
 } from "../types/trip-tales.types";
 import { tripTalesApi } from "../api/trip-tales.api";
@@ -56,6 +57,23 @@ export const fetchPostsThunk = createAsyncThunk<
     }
   },
 );
+
+// FETCH TRIPTALES SIDEBAR DATA
+export const fetchTripTalesSidebarThunk = createAsyncThunk<
+  TripTalesSidebarResponse,
+  void,
+  { rejectValue: string }
+>("tripTales/fetchSidebarData", async (_, { rejectWithValue }) => {
+  try {
+    return await tripTalesApi.getSidebarData();
+  } catch (error) {
+    return rejectWithValue(
+      error instanceof Error
+        ? error.message
+        : "Failed to fetch TripTales sidebar data",
+    );
+  }
+});
 
 // FETCH MY PROFILE
 export const fetchMyProfileThunk = createAsyncThunk<
