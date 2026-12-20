@@ -20,6 +20,8 @@ import type {
   PostLikesResponse,
   TogglePostLikeApiResponse,
   TogglePostLikeResponse,
+  TripTalesSidebarApiResponse,
+  TripTalesSidebarResponse,
   UpdateMyPostApiResponse,
   UpdateMyPostData,
 } from "../types/trip-tales.types";
@@ -61,6 +63,15 @@ export const tripTalesApi = {
       message: string;
       data: CreatePostResponse[];
     }>(SERVER_ROUTES.GET_POSTS);
+
+    return response.data.data;
+  },
+
+  // GET TRIPTALES SIDEBAR DATA
+  async getSidebarData(): Promise<TripTalesSidebarResponse> {
+    const response = await axiosInstance.get<TripTalesSidebarApiResponse>(
+      SERVER_ROUTES.GET_TRIPTALES_SIDEBAR,
+    );
 
     return response.data.data;
   },

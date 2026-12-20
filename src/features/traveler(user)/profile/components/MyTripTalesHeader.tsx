@@ -102,8 +102,6 @@ const MyTripTalesHeader = ({
           {/* Statistics */}
           <div className="flex justify-center gap-7 border-y border-slate-100 py-3 md:justify-start">
             <Metric value={stats.posts} label="Posts" />
-            <Metric value={stats.followers} label="Followers" />
-            <Metric value={stats.following} label="Following" />
           </div>
 
           {/* Bio */}

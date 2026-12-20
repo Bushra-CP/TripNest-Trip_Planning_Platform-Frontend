@@ -10,58 +10,6 @@ import { useTripTalesSocket } from "../hooks/useTripTalesSocket";
 
 type FeedFilter = "All" | "Recent" | "Popular" | "Photos" | "Videos";
 
-/* ============================================================
-   DUMMY SIDEBAR DATA
-============================================================ */
-
-const TRENDING_PLACES = [
-  {
-    rank: "01",
-    name: "#Wayanad",
-    stories: "2.8k active stories",
-  },
-  {
-    rank: "02",
-    name: "#Varkala",
-    stories: "1.9k active stories",
-  },
-  {
-    rank: "03",
-    name: "#FortKochi",
-    stories: "1.4k active stories",
-  },
-  {
-    rank: "04",
-    name: "#Munnar",
-    stories: "1.1k active stories",
-  },
-  {
-    rank: "05",
-    name: "#Hampi",
-    stories: "980 active stories",
-  },
-];
-
-const TOP_STORYTELLERS = [
-  {
-    name: "Divya Rao",
-    avatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=150&auto=format&fit=crop",
-    stats: "34 itineraries • 42k saves",
-  },
-  {
-    name: "Kabir Das",
-    avatar:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=150&auto=format&fit=crop",
-    stats: "28 itineraries • 31k saves",
-  },
-  {
-    name: "Meera Sen",
-    avatar:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=150&auto=format&fit=crop",
-    stats: "19 itineraries • 18k saves",
-  },
-];
 /* ============================================================*/
 
 const PostsFeedPage: React.FC = () => {
@@ -79,6 +27,10 @@ const PostsFeedPage: React.FC = () => {
     clearNewPosts,
     handleCommentsClick,
     handlePostClick,
+    sidebarData,
+    sidebarLoading,
+    sidebarError,
+    fetchSidebarData,
   } = useTripTales();
 
   useTripTalesSocket();
@@ -107,6 +59,7 @@ const PostsFeedPage: React.FC = () => {
 
   useEffect(() => {
     void fetchPosts();
+    void fetchSidebarData();
 
     // Fetch posts when the page is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -376,10 +329,10 @@ const PostsFeedPage: React.FC = () => {
           ================================================== */}
 
           <TripTalesSidebar
-            trendingPlaces={TRENDING_PLACES}
-            topStorytellers={TOP_STORYTELLERS}
-            followingMap={{}}
-            onToggleFollow={() => {}}
+            trendingPlaces={sidebarData?.trendingPlaces ?? []}
+            topStorytellers={sidebarData?.topStorytellers ?? []}
+            loading={sidebarLoading}
+            error={sidebarError}
           />
         </div>
       </main>

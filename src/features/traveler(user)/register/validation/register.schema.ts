@@ -5,8 +5,12 @@ export const registerSchema = z.object({
     .string()
     .trim()
     .min(1, "Full name is required")
-    .min(4, "Full name should be atleast 4 characters")
-    .max(50, "Full name is too long"),
+    .min(3, "Full name should be atleast 3 characters")
+    .max(50, "Full name cannot exceed 50 characters")
+    .regex(
+      /^[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u,
+      "Name can contain only letters, spaces, hyphens and apostrophes.",
+    ),
 
   email: z
     .string()

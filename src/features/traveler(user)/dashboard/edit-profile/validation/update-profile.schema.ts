@@ -5,7 +5,11 @@ export const updateTravelerProfileSchema = z.object({
     .string()
     .trim()
     .min(3, "Full name must be at least 3 characters.")
-    .max(50, "Full name cannot exceed 50 characters."),
+    .max(50, "Full name cannot exceed 50 characters.")
+    .regex(
+      /^[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u,
+      "Name can contain only letters, spaces, hyphens and apostrophes.",
+    ),
 
   phone: z
     .string()

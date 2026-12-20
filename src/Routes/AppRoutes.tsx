@@ -56,10 +56,10 @@ export default function AppRoutes() {
           <Route element={<UserLayout />}>
             <Route path={APP_ROUTES.HOME_PAGE} element={<HomePage />} />
             <Route
-              path="/trip-tales/posts/:postId"
+              path={APP_ROUTES.POST_DETAILS}
               element={<PostDetailPage />}
             />
-            <Route path="/trip-tales" element={<PostsFeedPage />} />
+            <Route path={APP_ROUTES.TRIPTALES} element={<PostsFeedPage />} />
             /*----------------------- USER ROUTES ------------------------*/
             <Route element={<ProtectedRoute allowedRoles={["TRAVELER"]} />}>
               <Route path="/edit-profile" element={<UserProfile />} />
@@ -76,15 +76,15 @@ export default function AppRoutes() {
                 path={APP_ROUTES.CHANGE_EMAIL}
                 element={<ChangeEmailPage />}
               />
-              <Route path="/my-trips" element={<MyTripsPage />} />
+              <Route path={APP_ROUTES.MY_TRIPS} element={<MyTripsPage />} />
               <Route
                 path={APP_ROUTES.PROFILE}
                 element={<MyTripTalesProfile />}
               />
-              <Route path="/my-reports" element={<MyReportsPage />} />
+              <Route path={APP_ROUTES.MY_REPORTS} element={<MyReportsPage />} />
             </Route>
           </Route>
-          <Route path="/trip-plan" element={<TripPlanningPage />} />
+          <Route path={APP_ROUTES.TRIP_PLAN} element={<TripPlanningPage />} />
           // /*----------------------- ADMIN ROUTES ------------------------*/
           <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
             <Route element={<AdminLayout />}>
@@ -119,7 +119,7 @@ export default function AppRoutes() {
           {/* Not Found */}
           <Route path={APP_ROUTES.NOT_FOUND_PAGE} element={<NotFoundPage />} />
           <Route
-            path="/plan"
+            path={APP_ROUTES.PLAN}
             element={
               <RightSidebar
                 isDarkMode={false}
