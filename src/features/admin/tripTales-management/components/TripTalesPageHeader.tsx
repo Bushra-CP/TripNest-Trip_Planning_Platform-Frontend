@@ -1,10 +1,14 @@
-import { Download } from "lucide-react";
+import { FileSpreadsheet, FileText } from "lucide-react";
 
 interface Props {
-  onExport: () => void;
+  onExport: (format: "csv" | "pdf") => void;
+  exportLoading: "csv" | "pdf" | null;
 }
 
-export default function TripTalesPageHeader({ onExport }: Props) {
+export default function TripTalesPageHeader({
+  onExport,
+  exportLoading,
+}: Props) {
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
@@ -23,14 +27,31 @@ export default function TripTalesPageHeader({ onExport }: Props) {
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={onExport}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-xs active:scale-95"
-      >
-        <Download className="w-4 h-4 text-slate-400" />
-        <span>Export Current Page</span>
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Export CSV */}
+        <button
+          type="button"
+          onClick={() => onExport("csv")}
+          disabled={exportLoading !== null}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-sm active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+
+          <span>{exportLoading === "csv" ? "Exporting..." : "Export CSV"}</span>
+        </button>
+
+        {/* Export PDF */}
+        <button
+          type="button"
+          onClick={() => onExport("pdf")}
+          disabled={exportLoading !== null}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-sm active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <FileText className="w-4 h-4 text-red-500" />
+
+          <span>{exportLoading === "pdf" ? "Exporting..." : "Export PDF"}</span>
+        </button>
+      </div>
     </div>
   );
 }

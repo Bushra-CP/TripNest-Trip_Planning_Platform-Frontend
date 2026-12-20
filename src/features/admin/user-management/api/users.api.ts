@@ -43,4 +43,28 @@ export const usersApi = {
 
     return response.data;
   },
+
+  async exportUsersCSV(params?: {
+    search?: string;
+    status?: string;
+  }): Promise<Blob> {
+    const response = await axiosInstance.get(SERVER_ROUTES.EXPORT_USERS_CSV, {
+      params,
+      responseType: "blob",
+    });
+
+    return response.data;
+  },
+
+  async exportUsersPDF(params?: {
+    search?: string;
+    status?: string;
+  }): Promise<Blob> {
+    const response = await axiosInstance.get(SERVER_ROUTES.EXPORT_USERS_PDF, {
+      params,
+      responseType: "blob",
+    });
+
+    return response.data;
+  },
 };

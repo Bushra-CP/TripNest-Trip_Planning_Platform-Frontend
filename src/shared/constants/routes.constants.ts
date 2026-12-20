@@ -102,6 +102,8 @@ export const SERVER_ROUTES = {
   GET_USER: "/admin/user/:id",
   ADMIN_KNOWLEDGE_DOCUMENTS: "/admin/knowledge-documents",
   ADMIN_KNOWLEDGE_DOCUMENT_BY_ID: "/admin/knowledge-documents/:id",
+  EXPORT_USERS_CSV: "/admin/users/export/csv",
+  EXPORT_USERS_PDF: "/admin/users/export/pdf",
 
   // ADMIN TRIPTALES MANAGEMENT
   ADMIN_TRIPTALES: "/admin/trip-tales",
@@ -109,10 +111,17 @@ export const SERVER_ROUTES = {
   ADMIN_TRIPTALES_BY_ID: "/admin/trip-tales/:postId",
   BLOCK_TRIPTALES_POST: "/admin/trip-tales/:postId/block",
   UNBLOCK_TRIPTALES_POST: "/admin/trip-tales/:postId/unblock",
+  EXPORT_TRIPTALES_CSV: "/admin/trip-tales/export/csv",
+  EXPORT_TRIPTALES_PDF: "/admin/trip-tales/export/pdf",
 
   // ADMIN POST REPORT MANAGEMENT
   ADMIN_POST_REPORTS: "/admin/trip-tales/reports",
   ADMIN_POST_REPORTS_STATS: "/admin/trip-tales/reports/stats",
   ADMIN_POST_REPORT_BY_ID: "/admin/trip-tales/reports/:reportId",
   UPDATE_ADMIN_POST_REPORT_STATUS: "/admin/trip-tales/reports/:reportId/status",
+  EXPORT_POST_REPORTS_CSV: "/admin/trip-tales/reports/export/csv",
+  EXPORT_POST_REPORTS_PDF: "/admin/trip-tales/reports/export/pdf",
+
+  //ADMIN DASHBOARD
+  ADMIN_DASHBOARD: "/admin/dashboard",
 } as const;

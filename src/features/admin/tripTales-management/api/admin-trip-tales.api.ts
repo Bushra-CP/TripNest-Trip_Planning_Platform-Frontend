@@ -110,4 +110,36 @@ export const adminTripTalesApi = {
 
     return response.data.data;
   },
+
+  async exportPostsCSV(params?: {
+    search?: string;
+    status?: string;
+    sort?: string;
+  }): Promise<Blob> {
+    const response = await axiosInstance.get(
+      SERVER_ROUTES.EXPORT_TRIPTALES_CSV,
+      {
+        params,
+        responseType: "blob",
+      },
+    );
+
+    return response.data;
+  },
+
+  async exportPostsPDF(params?: {
+    search?: string;
+    status?: string;
+    sort?: string;
+  }): Promise<Blob> {
+    const response = await axiosInstance.get(
+      SERVER_ROUTES.EXPORT_TRIPTALES_PDF,
+      {
+        params,
+        responseType: "blob",
+      },
+    );
+
+    return response.data;
+  },
 };

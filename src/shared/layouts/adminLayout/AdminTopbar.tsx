@@ -1,4 +1,4 @@
-import { Bell, LogOut, Menu, Search } from "lucide-react";
+import { LogOut, Menu, Search } from "lucide-react";
 import { useAdminLayout } from "../../hooks/useAdminLayout";
 
 interface AdminTopbarProps {
@@ -39,13 +39,6 @@ const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
 
       {/* Right Section */}
       <div className="flex items-center gap-3 md:gap-5">
-        {/* Notifications */}
-        <button className="relative p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors">
-          <Bell size={20} />
-
-          <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500 border-2 border-white" />
-        </button>
-
         {/* Logout */}
         <button
           onClick={handleLogout}

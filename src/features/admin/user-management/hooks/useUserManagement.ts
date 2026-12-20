@@ -9,14 +9,20 @@ import type {
   UserDetails,
   UserStatus,
 } from "../types/user.types";
+
 import { selectUserManagement } from "../redux/users.selectors";
+
 import {
   getUserDetailsThunk,
   getUsersThunk,
   updateUserStatusThunk,
 } from "../redux/users.thunk";
+
 import { toast } from "sonner";
 import type { AppDispatch } from "@/app/store";
+
+import { usersApi } from "../api/users.api";
+import { downloadFile } from "@/shared/utils/download-file";
 
 const DEFAULT_QUERY: GetUsersQuery = {
   page: 1,
@@ -26,12 +32,8 @@ const DEFAULT_QUERY: GetUsersQuery = {
 const useUserManagement = () => {
   const dispatch = useDispatch<AppDispatch>();
 
-  const {
-    users: users,
-    pagination,
-    isLoading,
-    error,
-  } = useSelector(selectUserManagement);
+  const { users, pagination, isLoading, error } =
+    useSelector(selectUserManagement);
 
   /* ----------------------------------------
       Query State
@@ -60,6 +62,24 @@ const useUserManagement = () => {
   const [selectedUser, setSelectedUser] = useState<UserDetails | null>(null);
 
   const [isUserDetailsOpen, setIsUserDetailsOpen] = useState(false);
+
+  /* ----------------------------------------
+      Block / Unblock Confirmation State
+  ----------------------------------------- */
+
+  const [userToUpdate, setUserToUpdate] = useState<User | null>(null);
+
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  /* ----------------------------------------
+      Export State
+  ----------------------------------------- */
+
+  const [exportLoading, setExportLoading] = useState<"csv" | "pdf" | null>(
+    null,
+  );
 
   /* ----------------------------------------
       Fetch Users
@@ -104,7 +124,7 @@ const useUserManagement = () => {
   };
 
   /* ----------------------------------------
-      Table Actions
+      View User Details
   ----------------------------------------- */
 
   const handleView = async (user: User) => {
@@ -115,8 +135,6 @@ const useUserManagement = () => {
         }),
       ).unwrap();
 
-      console.log(response);
-
       setSelectedUser(response);
       setIsUserDetailsOpen(true);
     } catch (error) {
@@ -124,20 +142,67 @@ const useUserManagement = () => {
     }
   };
 
-  const handleBlock = async (user: User) => {
+  /* ----------------------------------------
+      Open Block / Unblock Confirmation
+  ----------------------------------------- */
+
+  const handleBlock = (user: User) => {
+    setUserToUpdate(user);
+    setIsStatusModalOpen(true);
+  };
+
+  /* ----------------------------------------
+      Close Block / Unblock Confirmation
+  ----------------------------------------- */
+
+  const closeStatusModal = () => {
+    if (isUpdatingStatus) return;
+
+    setUserToUpdate(null);
+    setIsStatusModalOpen(false);
+  };
+
+  /* ----------------------------------------
+      Confirm Block / Unblock
+  ----------------------------------------- */
+
+  const confirmUserStatusUpdate = async () => {
+    if (!userToUpdate || isUpdatingStatus) return;
+
     try {
+      setIsUpdatingStatus(true);
+
       const response = await dispatch(
         updateUserStatusThunk({
-          userId: user.id,
-          isActive: user.status === "Blocked",
+          userId: userToUpdate.id,
+          isActive: userToUpdate.status === "Blocked",
         }),
       ).unwrap();
 
       toast.success(response.message);
+
+      setUserToUpdate(null);
+      setIsStatusModalOpen(false);
+
+      // Refresh the user list after updating status.
+      dispatch(
+        getUsersThunk({
+          page: query.page,
+          limit: query.limit,
+          status: query.status,
+          search: debouncedSearch || undefined,
+        }) as never,
+      );
     } catch (error) {
       toast.error(error as string);
+    } finally {
+      setIsUpdatingStatus(false);
     }
   };
+
+  /* ----------------------------------------
+      Close User Details
+  ----------------------------------------- */
 
   const closeUserDetails = () => {
     setSelectedUser(null);
@@ -158,6 +223,36 @@ const useUserManagement = () => {
   );
 
   const currentStatus: UserStatus | "All" = query.status ?? "All";
+
+  /* ----------------------------------------
+      Export Users
+  ----------------------------------------- */
+
+  const handleExport = async (format: "csv" | "pdf") => {
+    if (exportLoading) return;
+
+    try {
+      setExportLoading(format);
+
+      const params = {
+        search: debouncedSearch || undefined,
+        status: query.status,
+      };
+
+      const blob =
+        format === "csv"
+          ? await usersApi.exportUsersCSV(params)
+          : await usersApi.exportUsersPDF(params);
+
+      downloadFile(blob, `users.${format}`);
+
+      toast.success(`Users exported successfully as ${format.toUpperCase()}.`);
+    } catch {
+      toast.error(`Failed to export users as ${format.toUpperCase()}.`);
+    } finally {
+      setExportLoading(null);
+    }
+  };
 
   /* ----------------------------------------
       Return
@@ -192,6 +287,17 @@ const useUserManagement = () => {
     isUserDetailsOpen,
 
     closeUserDetails,
+
+    // Block / Unblock confirmation
+    userToUpdate,
+    isStatusModalOpen,
+    isUpdatingStatus,
+    closeStatusModal,
+    confirmUserStatusUpdate,
+
+    // Export
+    exportLoading,
+    handleExport,
   };
 };
 

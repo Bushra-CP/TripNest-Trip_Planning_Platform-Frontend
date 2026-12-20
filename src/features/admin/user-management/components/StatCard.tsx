@@ -1,48 +1,43 @@
-import { Clock3, UserCheck, Users, UserX } from "lucide-react";
+import { UserCheck, Users, UserX } from "lucide-react";
 import { type ReactNode } from "react";
+import { useSelector } from "react-redux";
+import { selectUsers } from "../redux/users.selectors";
 
 interface StatCardProps {
   label: string;
-  value: string;
-  trend: string;
+  value: string | number;
   icon: ReactNode;
   color: string;
 }
 
 export default function StatCard() {
+  const users = useSelector(selectUsers);
+  const totalUsers = users.length;
+  const activeUsers = users.filter((user) => user.status === "Active").length;
+  const blockedUsers = users.filter((user) => user.status !== "Active").length;
+
   return (
     <>
-<section className="grid grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-6 mb-6 md:mb-10">
-            <StatCards
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-10">
+        <StatCards
           label="Total Users"
-          value="124,592"
-          trend="+2.4%"
+          value={totalUsers}
           icon={<Users size={20} />}
           color="#2e7d32"
         />
 
         <StatCards
           label="Active Users"
-          value="118,204"
-          trend="+1.1%"
+          value={activeUsers}
           icon={<UserCheck size={20} />}
           color="#2e7d32"
         />
 
         <StatCards
           label="Blocked Users"
-          value="1,452"
-          trend="~1.2% total"
+          value={blockedUsers}
           icon={<UserX size={20} />}
           color="#ef4444"
-        />
-
-        <StatCards
-          label="Pending Approval"
-          value="4,936"
-          trend="+12.4% vs last week"
-          icon={<Clock3 size={20} />}
-          color="#f59e0b"
         />
       </section>
     </>
@@ -50,52 +45,28 @@ export default function StatCard() {
 }
 
 // Reusable Stat Card Component
-const StatCards = ({
-  label,
-  value,
-  trend,
-  icon,
-  color,
-}: StatCardProps) => {
-  const trendColor = trend.startsWith("+")
-    ? "#2e7d32"
-    : trend.startsWith("~")
-    ? "#64748b"
-    : "#ef4444";
-
-  return (
-    <div className="bg-white p-2 sm:p-3 md:p-5 lg:p-6 rounded-xl md:rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden hover:shadow-md transition-all">
-      <div className="flex justify-between items-start mb-2 md:mb-4">
-        <div
-          className="w-8 h-8 md:w-10 md:h-10 rounded-lg md:rounded-xl flex items-center justify-center bg-slate-50"
-          style={{ color }}
-        >
-          <div className="scale-75 md:scale-100">{icon}</div>
-        </div>
+const StatCards = ({ label, value, icon, color }: StatCardProps) => (
+  <div className="bg-white p-5 md:p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg transition-all duration-300">
+    <div className="flex items-center justify-between">
+      <div
+        className="w-11 h-11 rounded-xl flex items-center justify-center"
+        style={{ color, backgroundColor: `${color}15` }}
+      >
+        {icon}
       </div>
 
-      <p className="text-[8px] sm:text-[9px] md:text-[10px] font-black text-slate-400 uppercase tracking-wide md:tracking-widest">
-        {label}
-      </p>
-
-      <h3 className="mt-1 text-sm sm:text-lg md:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-        {value}
-      </h3>
-
-      <div className="mt-1 md:mt-3 flex flex-col md:flex-row md:items-center gap-0 md:gap-1.5">
-        <span
-          className="text-[8px] sm:text-[9px] md:text-[11px] font-bold"
-          style={{ color: trendColor }}
-        >
-          {trend}
-        </span>
-
-        <span className="hidden md:inline text-[10px] text-slate-400 font-bold uppercase tracking-tight">
-          this month
-        </span>
-      </div>
-
-      <div className="absolute top-0 right-0 w-16 h-16 md:w-24 md:h-24 bg-slate-50 rounded-full -mr-8 -mt-8 md:-mr-12 md:-mt-12 opacity-50" />
+      <div
+        className="w-2 h-2 rounded-full"
+        style={{ backgroundColor: color }}
+      />
     </div>
-  );
-};
+
+    <h3 className="mt-5 text-3xl font-extrabold text-slate-900">
+      {value.toLocaleString()}
+    </h3>
+
+    <p className="mt-1 text-xs font-bold text-slate-500 uppercase tracking-wider">
+      {label}
+    </p>
+  </div>
+);

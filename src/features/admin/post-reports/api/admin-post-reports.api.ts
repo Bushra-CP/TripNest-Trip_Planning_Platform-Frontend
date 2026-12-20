@@ -72,4 +72,40 @@ export const adminPostReportsApi = {
 
     return response.data.data;
   },
+
+  // EXPORT REPORTS AS CSV
+  async exportReportsCSV(params?: {
+    search?: string;
+    status?: string;
+    reason?: string;
+    sort?: string;
+  }): Promise<Blob> {
+    const response = await axiosInstance.get(
+      SERVER_ROUTES.EXPORT_POST_REPORTS_CSV,
+      {
+        params,
+        responseType: "blob",
+      },
+    );
+
+    return response.data;
+  },
+
+  // EXPORT REPORTS AS PDF
+  async exportReportsPDF(params?: {
+    search?: string;
+    status?: string;
+    reason?: string;
+    sort?: string;
+  }): Promise<Blob> {
+    const response = await axiosInstance.get(
+      SERVER_ROUTES.EXPORT_POST_REPORTS_PDF,
+      {
+        params,
+        responseType: "blob",
+      },
+    );
+
+    return response.data;
+  },
 };

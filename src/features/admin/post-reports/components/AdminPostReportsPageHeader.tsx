@@ -1,11 +1,13 @@
-import { Download, Flag } from "lucide-react";
+import { FileSpreadsheet, FileText, Flag } from "lucide-react";
 
 interface AdminPostReportsPageHeaderProps {
-  onExport: () => void;
+  onExport: (format: "csv" | "pdf") => void;
+  exportLoading: "csv" | "pdf" | null;
 }
 
 const AdminPostReportsPageHeader = ({
   onExport,
+  exportLoading,
 }: AdminPostReportsPageHeaderProps) => {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -28,15 +30,30 @@ const AdminPostReportsPageHeader = ({
         </p>
       </div>
 
-      {/* Export button */}
-      <button
-        type="button"
-        onClick={onExport}
-        className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50"
-      >
-        <Download size={16} />
-        Export Current Page
-      </button>
+      {/* Export buttons */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onExport("csv")}
+          disabled={exportLoading !== null}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <FileSpreadsheet size={16} />
+
+          {exportLoading === "csv" ? "Exporting..." : "Export CSV"}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onExport("pdf")}
+          disabled={exportLoading !== null}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <FileText size={16} />
+
+          {exportLoading === "pdf" ? "Exporting..." : "Export PDF"}
+        </button>
+      </div>
     </div>
   );
 };

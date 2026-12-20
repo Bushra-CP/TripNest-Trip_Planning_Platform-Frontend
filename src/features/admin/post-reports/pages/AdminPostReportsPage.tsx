@@ -36,6 +36,9 @@ const AdminPostReportsPage = () => {
     fetchReportById,
     updateReportStatus,
     clearReport,
+
+    handleExport,
+    exportLoading,
   } = useAdminPostReports();
 
   // ==========================================
@@ -203,67 +206,16 @@ const AdminPostReportsPage = () => {
   };
 
   // ==========================================
-  // EXPORT CURRENT PAGE
+  // EXPORT REPORTS
   // ==========================================
 
-  const handleExport = () => {
-    if (reports.length === 0) {
-      toast.error("No reports available to export");
-      return;
-    }
-
-    const headers = [
-      "Report ID",
-      "Reporter",
-      "Post Title",
-      "Destination",
-      "Reason",
-      "Description",
-      "Status",
-      "Submitted On",
-    ];
-
-    const rows = reports.map((report) => [
-      report._id,
-      report.reporter?.fullName || "Unknown Reporter",
-      report.post?.title || "Post Unavailable",
-      report.post?.destination || "",
-      report.reason,
-      report.description || "",
-      report.status,
-      report.createdAt,
-    ]);
-
-    // Escape CSV values to handle commas and quotation marks.
-    const escapeCSV = (value: string) =>
-      `"${String(value).replace(/"/g, '""')}"`;
-
-    const csvContent = [
-      headers.map(escapeCSV).join(","),
-      ...rows.map((row) =>
-        row.map((value) => escapeCSV(String(value))).join(","),
-      ),
-    ].join("\n");
-
-    // Create and download the CSV file.
-    const blob = new Blob(["\uFEFF" + csvContent], {
-      type: "text/csv;charset=utf-8;",
+  const handleExportReports = (format: "csv" | "pdf") => {
+    void handleExport(format, {
+      search: search.trim(),
+      status: status || undefined,
+      reason: reason || undefined,
+      sort,
     });
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "admin-post-reports.csv";
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    URL.revokeObjectURL(url);
-
-    toast.success("Reports exported successfully");
   };
 
   // ==========================================
@@ -274,7 +226,10 @@ const AdminPostReportsPage = () => {
     <div className="space-y-6">
       {/* PAGE HEADER */}
 
-      <AdminPostReportsPageHeader onExport={handleExport} />
+      <AdminPostReportsPageHeader
+        onExport={handleExportReports}
+        exportLoading={exportLoading}
+      />
 
       {/* STATISTICS */}
 
@@ -293,8 +248,6 @@ const AdminPostReportsPage = () => {
         onSortChange={handleSortChange}
         onClearFilters={handleClearFilters}
       />
-
-      {/* ERROR MESSAGE */}
 
       {/* REPORTS TABLE */}
 
