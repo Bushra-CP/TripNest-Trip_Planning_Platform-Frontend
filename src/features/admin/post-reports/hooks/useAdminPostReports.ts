@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import {
   fetchAdminPostReports,
   fetchAdminPostReportsStats,
@@ -12,11 +12,16 @@ import {
 } from "../redux/admin-post-reports.slice";
 
 import type {
+  AdminPostReportReason,
+  AdminPostReportSortOrder,
   AdminPostReportsQuery,
   AdminPostReportStatus,
 } from "../types/admin-post-reports.types";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/app/store";
+import { adminPostReportsApi } from "../api/admin-post-reports.api";
+import { downloadFile } from "@/shared/utils/download-file";
+import { toast } from "sonner";
 
 export const useAdminPostReports = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -80,6 +85,46 @@ export const useAdminPostReports = () => {
     dispatch(clearAdminPostReportsError());
   }, [dispatch]);
 
+  const [exportLoading, setExportLoading] = useState<"csv" | "pdf" | null>(
+    null,
+  );
+
+  const handleExport = useCallback(
+    async (
+      format: "csv" | "pdf",
+      params: {
+        search: string;
+        status?: AdminPostReportStatus;
+        reason?: AdminPostReportReason;
+        sort: AdminPostReportSortOrder;
+      },
+    ) => {
+      if (exportLoading !== null) return;
+
+      try {
+        setExportLoading(format);
+
+        const blob =
+          format === "csv"
+            ? await adminPostReportsApi.exportReportsCSV(params)
+            : await adminPostReportsApi.exportReportsPDF(params);
+
+        downloadFile(blob, `admin-post-reports.${format}`);
+
+        toast.success(
+          `Post reports exported successfully as ${format.toUpperCase()}.`,
+        );
+      } catch {
+        toast.error(
+          `Failed to export post reports as ${format.toUpperCase()}.`,
+        );
+      } finally {
+        setExportLoading(null);
+      }
+    },
+    [exportLoading],
+  );
+
   return {
     reports,
     selectedReport,
@@ -100,5 +145,8 @@ export const useAdminPostReports = () => {
 
     clearReport,
     clearError,
+
+    exportLoading,
+    handleExport,
   };
 };

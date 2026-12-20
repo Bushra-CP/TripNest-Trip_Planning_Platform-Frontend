@@ -7,7 +7,6 @@ const DataTable = <T,>({
   columns,
   data,
   loading = false,
-  selectable = false,
   emptyMessage = "No data found.",
   pagination,
 }: DataTableProps<T>) => {
@@ -15,13 +14,12 @@ const DataTable = <T,>({
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
-          <TableHeader columns={columns} selectable={selectable} />
+          <TableHeader columns={columns} />
 
           <TableBody
             data={data}
             columns={columns}
             loading={loading}
-            selectable={selectable}
             emptyMessage={emptyMessage}
           />
         </table>

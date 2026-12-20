@@ -16,6 +16,7 @@ import TripTalesStats from "../components/TripTalesStats";
 import TripTalesFilters from "../components/TripTalesFilters";
 import TripTalesTable from "../components/TripTalesTable";
 import TripTalesModals from "../components/TripTalesModals";
+import { useAdminTripTales } from "../hooks/use-admin-trip-tales";
 
 const PAGE_SIZE = 10;
 
@@ -51,6 +52,9 @@ export const AdminTripTalesManagement = () => {
     useState<AdminModerationTarget | null>(null);
 
   const [toastMessage, setToastMessage] = useState<ToastMessage | null>(null);
+
+  // Export functionality
+  const { handleExport, exportLoading } = useAdminTripTales();
 
   // Increment to refresh posts and statistics after moderation.
   const [refreshKey, setRefreshKey] = useState(0);
@@ -174,6 +178,15 @@ export const AdminTripTalesManagement = () => {
     setCurrentPage(1);
   };
 
+  // Export all matching posts through the backend.
+  const handleExportPosts = (format: "csv" | "pdf") => {
+    void handleExport(format, {
+      search: searchQuery.trim(),
+      status: selectedStatus === "All" ? undefined : selectedStatus,
+      sort: sortOrder,
+    });
+  };
+
   // Block or unblock a post.
   const handleConfirmModeration = async () => {
     if (!moderationTarget || isProcessing) return;
@@ -213,60 +226,13 @@ export const AdminTripTalesManagement = () => {
     }
   };
 
-  // Export the posts currently displayed in the table.
-  const handleExport = () => {
-    if (posts.length === 0) {
-      showToast(
-        "Nothing to export",
-        "There are no posts on this page.",
-        "warning",
-      );
-      return;
-    }
-
-    const escapeCsv = (value: string | number) =>
-      `"${String(value).replace(/"/g, '""')}"`;
-
-    const rows = [
-      ["ID", "Title", "Author", "Destination", "Status", "Created At"],
-      ...posts.map((post) => [
-        post.id,
-        post.title,
-        post.user.fullName,
-        post.destination,
-        post.status,
-        new Date(post.createdAt).toISOString(),
-      ]),
-    ];
-
-    const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\n");
-
-    const blob = new Blob([csv], {
-      type: "text/csv;charset=utf-8;",
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "triptales-moderation.csv";
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    URL.revokeObjectURL(url);
-
-    showToast(
-      "Export Complete",
-      `Exported ${posts.length} posts from the current page.`,
-    );
-  };
-
   return (
     <div className="w-full min-w-0 text-[#0F172A] font-['Plus_Jakarta_Sans',sans-serif] antialiased">
       <main className="w-full min-w-0 space-y-6">
-        <TripTalesPageHeader onExport={handleExport} />
+        <TripTalesPageHeader
+          onExport={handleExportPosts}
+          exportLoading={exportLoading}
+        />
 
         <TripTalesStats stats={stats} />
 

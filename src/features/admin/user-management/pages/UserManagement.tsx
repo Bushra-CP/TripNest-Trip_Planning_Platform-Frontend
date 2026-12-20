@@ -1,4 +1,4 @@
-import { Download, UserPlus } from "lucide-react";
+import { FileSpreadsheet, FileText, UserPlus } from "lucide-react";
 
 import { DataTable } from "@/shared/components/table";
 
@@ -7,6 +7,7 @@ import StatCard from "../components/StatCard";
 import UserDetailsModal from "../components/UserDetailsModal";
 
 import useUserManagement from "../hooks/useUserManagement";
+import UserStatusConfirmationModal from "../components/UserStatusConfirmationModal";
 
 const UserManagementPage = () => {
   const {
@@ -24,6 +25,14 @@ const UserManagementPage = () => {
     selectedUser,
     isUserDetailsOpen,
     closeUserDetails,
+    exportLoading,
+    handleExport,
+
+    userToUpdate,
+    isStatusModalOpen,
+    isUpdatingStatus,
+    closeStatusModal,
+    confirmUserStatusUpdate,
   } = useUserManagement();
 
   return (
@@ -40,10 +49,25 @@ const UserManagementPage = () => {
           </p>
         </div>
 
-        <div className="flex gap-3">
-          <button className="flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-6 text-sm font-bold shadow-sm transition-colors hover:bg-slate-50">
-            <Download size={18} className="text-slate-400" />
-            Export CSV
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => handleExport("csv")}
+            disabled={exportLoading !== null}
+            className="flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 text-sm font-bold shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <FileSpreadsheet size={18} className="text-emerald-600" />
+            {exportLoading === "csv" ? "Exporting..." : "Export CSV"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleExport("pdf")}
+            disabled={exportLoading !== null}
+            className="flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 text-sm font-bold shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <FileText size={18} className="text-red-500" />
+            {exportLoading === "pdf" ? "Exporting..." : "Export PDF"}
           </button>
 
           <button className="flex h-11 items-center gap-2 rounded-lg bg-[#2e7d32] px-6 text-sm font-bold text-white shadow-lg shadow-[#2e7d32]/20 transition-all hover:bg-[#256628] active:scale-[0.98]">
@@ -80,6 +104,22 @@ const UserManagementPage = () => {
         user={selectedUser}
         onClose={closeUserDetails}
       />
+
+      {isStatusModalOpen && (
+        <UserStatusConfirmationModal
+          user={userToUpdate}
+          action={
+            userToUpdate
+              ? userToUpdate.status === "Blocked"
+                ? "unblock"
+                : "block"
+              : null
+          }
+          onClose={closeStatusModal}
+          onConfirm={confirmUserStatusUpdate}
+          loading={isUpdatingStatus}
+        />
+      )}
     </div>
   );
 };

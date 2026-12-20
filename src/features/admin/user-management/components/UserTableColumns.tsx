@@ -1,6 +1,6 @@
 import type { TableColumn } from "@/shared/components/table";
 
-import { Ban, ExternalLink, MoreVertical } from "lucide-react";
+import { Ban, ExternalLink, ShieldCheck } from "lucide-react";
 import type { User } from "../types/user.types";
 
 interface UserTableColumnsProps {
@@ -113,31 +113,30 @@ export const getUserTableColumns = ({
 
     align: "right",
 
-    render: (user) => (
-      <div className="flex items-center justify-end gap-1">
-        <button
-          title="View"
-          onClick={() => onView(user)}
-          className="rounded-lg p-2 text-slate-400 transition-all hover:bg-white hover:text-[#2e7d32]"
-        >
-          <ExternalLink size={16} />
-        </button>
+    render: (user) => {
+      const isBlocked = user.status === "Blocked";
 
-        <button
-          title="Block"
-          onClick={() => onBlock(user)}
-          className="rounded-lg p-2 text-slate-400 transition-all hover:bg-white hover:text-red-600"
-        >
-          <Ban size={16} />
-        </button>
+      return (
+        <div className="flex items-center justify-end gap-1">
+          <button
+            title="View"
+            onClick={() => onView(user)}
+            className="rounded-lg p-2 text-slate-400 transition-all hover:bg-white hover:text-[#2e7d32]"
+          >
+            <ExternalLink size={16} />
+          </button>
 
-        <button
-          title="More"
-          className="rounded-lg p-2 text-slate-300 transition-colors hover:text-slate-900"
-        >
-          <MoreVertical size={16} />
-        </button>
-      </div>
-    ),
+          <button
+            title={isBlocked ? "Unblock" : "Block"}
+            onClick={() => onBlock(user)}
+            className={`rounded-lg p-2 text-slate-400 transition-all hover:bg-white ${
+              isBlocked ? "hover:text-[#2e7d32]" : "hover:text-red-600"
+            }`}
+          >
+            {isBlocked ? <ShieldCheck size={16} /> : <Ban size={16} />}
+          </button>
+        </div>
+      );
+    },
   },
 ];

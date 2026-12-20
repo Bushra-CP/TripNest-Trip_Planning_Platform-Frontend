@@ -1,13 +1,14 @@
+import { selectUser } from "@/features/traveler(user)/auth/redux/authSelectors";
 import {
   BarChart3,
   Flag,
   Globe,
   LayoutDashboard,
   LibraryBig,
-  Settings,
   Users,
   X,
 } from "lucide-react";
+import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 
 interface AdminSidebarProps {
@@ -46,14 +47,10 @@ const menuItems = [
     icon: BarChart3,
     path: "/admin/analytics",
   },
-  {
-    label: "Settings",
-    icon: Settings,
-    path: "/admin/settings",
-  },
 ];
 
 const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
+  const admin = useSelector(selectUser);
   return (
     <>
       {/* Backdrop */}
@@ -127,17 +124,23 @@ const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
         {/* Footer */}
         <div className="p-6 mt-auto border-t border-slate-100">
           <div className="flex items-center gap-3">
-            <img
-              src="https://i.pravatar.cc/150?u=admin"
-              alt="Admin"
-              className="w-10 h-10 rounded-lg object-cover border-2 border-white ring-1 ring-slate-100"
-            />
+            {admin?.profileImage ? (
+              <img
+                src={admin?.profileImage}
+                alt="Admin"
+                className="w-10 h-10 rounded-lg object-cover border-2 border-white ring-1 ring-slate-100"
+              />
+            ) : (
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#6c63ff] bg-[#6c63ff] text-lg font-bold text-white">
+                {admin?.fullName?.[0]?.toUpperCase() || "U"}
+              </div>
+            )}
 
             <div>
-              <p className="text-xs font-bold">Admin User</p>
+              <p className="text-xs font-bold">Admin</p>
 
               <p className="text-[10px] text-slate-400 font-medium truncate w-[140px]">
-                admin@tripnest.com
+                {admin?.email}
               </p>
             </div>
           </div>
