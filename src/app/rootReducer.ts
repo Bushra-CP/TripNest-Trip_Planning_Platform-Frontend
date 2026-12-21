@@ -24,6 +24,7 @@ import adminPostReportsSlice from "@/features/admin/post-reports/redux/admin-pos
 import tripExpenseSlice from "@/features/traveler(user)/trip-planning/redux/trip-expense/trip-expense.slice";
 import expenseSettlementSlice from "@/features/traveler(user)/trip-planning/redux/expense-settlement/expense-settlement.slice";
 import adminDashboardSlice from "../features/admin/dashboard/redux/admin-dashboard.slice";
+import analyticsSlice from "../features/admin/analytics/redux/analytics.slice";
 
 const authPersistConfig = {
   key: "auth",
@@ -61,4 +62,5 @@ export const rootReducer = combineReducers({
   tripExpense: tripExpenseSlice,
   expenseSettlement: expenseSettlementSlice,
   adminDashboard: adminDashboardSlice,
+  adminAnalytics: analyticsSlice,
 });

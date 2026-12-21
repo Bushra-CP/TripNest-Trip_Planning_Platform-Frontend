@@ -25,6 +25,7 @@ export const APP_ROUTES = {
   ADMIN_USER_MANAGEMENT: "/admin/users",
   ADMIN_TRIP_TALES_MANAGEMENT: "/admin/trip-tales-management",
   ADMIN_POST_REPORTS: "/admin/post-reports",
+  ADMIN_ANALYTICS: "/admin/analytics",
 
   //ERROR PAGES
   UNAUTHERISED_PAGE: "/403",
@@ -124,4 +125,7 @@ export const SERVER_ROUTES = {
 
   //ADMIN DASHBOARD
   ADMIN_DASHBOARD: "/admin/dashboard",
+
+  // ADMIN ANALYTICS
+  ADMIN_ANALYTICS: "/admin/analytics",
 } as const;
