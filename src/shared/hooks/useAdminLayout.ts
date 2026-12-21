@@ -1,4 +1,5 @@
 import type { AppDispatch } from "@/app/store";
+import { clearAuth } from "@/features/traveler(user)/auth/redux/authSlice";
 import { logoutThunk } from "@/features/traveler(user)/auth/redux/authThunk";
 import { clearAIPlanning } from "@/features/traveler(user)/trip-planning/redux/ai-planning/ai-planning.slice";
 import { clearChat } from "@/features/traveler(user)/trip-planning/redux/chat/chat.slice";
@@ -38,7 +39,9 @@ export const useAdminLayout = () => {
 
     dispatch(logoutThunk());
 
-    navigate("/admin/login");
+    dispatch(clearAuth());
+
+    navigate("/");
   };
 
   return {

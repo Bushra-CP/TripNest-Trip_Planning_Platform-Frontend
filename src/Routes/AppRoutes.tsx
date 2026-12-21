@@ -30,6 +30,7 @@ import AdminTripTalesManagement from "@/features/admin/tripTales-management/page
 import MyTripTalesProfile from "@/features/traveler(user)/profile/pages/MyTripTalesProfile";
 import MyReportsPage from "@/features/traveler(user)/post-reports/pages/MyReportsPage";
 import AdminPostReportsPage from "@/features/admin/post-reports/pages/AdminPostReportsPage";
+import AdminAnalyticsPage from "@/features/admin/analytics/pages/AdminAnalyticsPage";
 
 export default function AppRoutes() {
   return (
@@ -107,6 +108,10 @@ export default function AppRoutes() {
               <Route
                 path={APP_ROUTES.ADMIN_POST_REPORTS}
                 element={<AdminPostReportsPage />}
+              />
+              <Route
+                path={APP_ROUTES.ADMIN_ANALYTICS}
+                element={<AdminAnalyticsPage />}
               />
             </Route>
           </Route>
