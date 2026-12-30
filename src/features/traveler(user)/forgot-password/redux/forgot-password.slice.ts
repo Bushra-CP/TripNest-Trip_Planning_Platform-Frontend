@@ -1,17 +1,23 @@
 import { createSlice } from "@reduxjs/toolkit";
 import {
   forgotPasswordThunk,
+  verifyResetOtpThunk,
   resetPasswordThunk,
+  resendResetOtpThunk,
 } from "./forgot-password.thunk";
 
 interface ForgotPasswordState {
   isForgotPasswordLoading: boolean;
+  isVerifyOtpLoading: boolean;
+  isResendOtpLoading: boolean;
   isResetPasswordLoading: boolean;
   error: string | null;
 }
 
 const initialState: ForgotPasswordState = {
   isForgotPasswordLoading: false,
+  isVerifyOtpLoading: false,
+  isResendOtpLoading: false,
   isResetPasswordLoading: false,
   error: null,
 };
@@ -22,8 +28,7 @@ const forgotPasswordSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-
-      ////////////FORGOT PASSWORD////////////
+      // FORGOT PASSWORD
       .addCase(forgotPasswordThunk.pending, (state) => {
         state.isForgotPasswordLoading = true;
         state.error = null;
@@ -36,7 +41,33 @@ const forgotPasswordSlice = createSlice({
         state.error = (action.payload as string) ?? "Unable to send reset OTP";
       })
 
-      ////////////RESET PASSWORD////////////
+      // VERIFY RESET OTP
+      .addCase(verifyResetOtpThunk.pending, (state) => {
+        state.isVerifyOtpLoading = true;
+        state.error = null;
+      })
+      .addCase(verifyResetOtpThunk.fulfilled, (state) => {
+        state.isVerifyOtpLoading = false;
+      })
+      .addCase(verifyResetOtpThunk.rejected, (state, action) => {
+        state.isVerifyOtpLoading = false;
+        state.error = (action.payload as string) ?? "OTP verification failed";
+      })
+
+      // RESEND RESET OTP
+      .addCase(resendResetOtpThunk.pending, (state) => {
+        state.isResendOtpLoading = true;
+        state.error = null;
+      })
+      .addCase(resendResetOtpThunk.fulfilled, (state) => {
+        state.isResendOtpLoading = false;
+      })
+      .addCase(resendResetOtpThunk.rejected, (state, action) => {
+        state.isResendOtpLoading = false;
+        state.error = (action.payload as string) ?? "OTP resend failed";
+      })
+
+      // RESET PASSWORD
       .addCase(resetPasswordThunk.pending, (state) => {
         state.isResetPasswordLoading = true;
         state.error = null;
