@@ -1,4 +1,4 @@
-import AppRoutes from "@/routes/AppRoutes";
+import AppRoutes from "@/Routes/AppRoutes";
 import { Toaster } from "sonner";
 
 export default function App() {

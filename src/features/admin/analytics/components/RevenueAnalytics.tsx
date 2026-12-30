@@ -127,7 +127,7 @@ const RevenueAnalytics = ({ data }: RevenueAnalyticsProps) => {
               />
 
               <Tooltip
-                formatter={(value: number) => [`₹${value}L`, "Revenue"]}
+                formatter={(value) => [`₹${Number(value ?? 0)}L`, "Revenue"]}
                 contentStyle={{
                   borderRadius: "12px",
                   border: "1px solid #E2E8F0",
