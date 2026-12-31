@@ -25,6 +25,35 @@ jobs:
 
           npm run build
 
+          DEPLOY_ID=$(date +%Y%m%d-%H%M%S)
+          BACKUP_DIR="/var/www/tripnest-backups/$DEPLOY_ID"
+
+          echo "Creating frontend backup..."
+
+          sudo mkdir -p "$BACKUP_DIR"
+          sudo rsync -a /var/www/tripnest/ "$BACKUP_DIR/"
+
+          rollback() {
+            trap - ERR
+
+            echo "Deployment failed! Restoring previous frontend..."
+
+            sudo rsync -a --delete "$BACKUP_DIR/" /var/www/tripnest/
+
+            echo "Previous frontend restored."
+          }
+
+          trap 'rollback' ERR
+
+          echo "Deploying new frontend..."
+
           sudo rsync -a --delete dist/ /var/www/tripnest/
 
+          echo "Checking frontend availability..."
+
+          curl -fsS https://tripnest.co.in/ > /dev/null
+
+          trap - ERR
+
           echo "Frontend deployment completed successfully!"
+          echo "Backup available at: $BACKUP_DIR"
