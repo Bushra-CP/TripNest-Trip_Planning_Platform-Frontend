@@ -1,0 +1,30 @@
+name: Deploy TripNest Frontend
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy Frontend to AWS EC2
+    runs-on: self-hosted
+
+    steps:
+      - name: Deploy frontend
+        run: |
+          set -e
+
+          cd ~/TripNest/frontend
+
+          git pull --ff-only origin main
+
+          npm ci
+
+          npm run build
+
+          sudo rsync -a --delete dist/ /var/www/tripnest/
+
+          echo "Frontend deployment completed successfully!"
