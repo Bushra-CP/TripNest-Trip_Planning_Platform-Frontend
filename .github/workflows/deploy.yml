@@ -15,13 +15,19 @@ jobs:
     steps:
       - name: Deploy frontend
         run: |
-          set -e
+          set -Eeuo pipefail
 
           cd ~/TripNest/frontend
 
+          echo "Pulling latest frontend code..."
+
           git pull --ff-only origin main
 
+          echo "Installing dependencies..."
+
           npm ci
+
+          echo "Building frontend..."
 
           npm run build
 
@@ -56,4 +62,19 @@ jobs:
           trap - ERR
 
           echo "Frontend deployment completed successfully!"
+
+          echo "Cleaning old frontend backups..."
+
+          mapfile -t OLD_BACKUPS < <(
+            find /var/www/tripnest-backups \
+              -mindepth 1 -maxdepth 1 -type d \
+              -printf '%f\n' | sort -r | tail -n +4
+          )
+
+          for backup in "${OLD_BACKUPS[@]}"; do
+            echo "Removing old backup: $backup"
+            sudo rm -rf "/var/www/tripnest-backups/$backup"
+          done
+
           echo "Backup available at: $BACKUP_DIR"
+          echo "Frontend backup retention completed!"
